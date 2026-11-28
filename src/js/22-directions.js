@@ -49,7 +49,7 @@ function annotateMotif(plan){ const id=motifId(), beatLen=S.an?60/S.an.bpm:0.5; 
     s._freeze=hold?Math.min(0.45,beatLen,D*0.6):0; if(hold) lastHold=s.end; }); }
 /* visual refrain: every chorus opens on the same two shots, at the same moments in their clips, the way a sung chorus repeats */
 function applyRefrain(plan){ const M=S._motif; if(!M||M.id!=="refrain"||!M.refList||!M.refList.length) return;
-  for(const s of plan){ if(s._refK==null||s._manual||s._loop||s._bookend) continue; const r=M.refList[s._refK%M.refList.length], c=S.clips[r.clip]; if(!c) continue;
+  for(const s of plan){ if(s._refK==null||s._manual||s._loop||s._loopHead||s._bookend) continue; const r=M.refList[s._refK%M.refList.length], c=S.clips[r.clip]; if(!c) continue;
     const D=s.end-s.start; s.clip=r.clip; s.src=Math.max(0,Math.min(c.dur-D-0.1,r.src)); s._refrain=true; s._ramp=false; } }
 function motifFx(F,seg){
   const id=motifId(); if(id!=="awakening"&&id!=="mirror") return F;

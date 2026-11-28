@@ -23,18 +23,32 @@ function splitSeg(seg,maxLen){
 }
 const CALM_DIRECTORS=["Playful one-take","Dreamlike calm","Stark monochrome"];
 /* seamless loop for short-form: the last shot is the moment just before the opening frame, so the replay runs straight on */
-function loopTail(segs){ if(segs.length<2) return; const f=segs[0], l=segs[segs.length-1], Dl=l.end-l.start, fc=S.clips[f.clip], D0=f.end-f.start; if(!fc||l._lock||l._manual) return;
-  if(fc.kind!=="image" && f.src<Dl-0.01 && fc.dur>=Dl+D0+0.1 && !f._lock && !f._manual) f.src=Dl; // start the opener a little later in its clip so the last shot can be the moment just before it
-  if(fc.kind!=="image"){ const sh=shownSpans(f.clip)||[], used=segs.slice(1,-1).filter(x=>x.clip===f.clip).map(x=>[x.src,x.src+(x.end-x.start)]), busy=sh.concat(used), clear=a=>!busy.some(([x,y])=>Math.min(y,a+D0)-Math.max(x,a-Dl)>0.04);
-    if(!clear(f.src)){ let ok=null; if(!f._lock&&!f._manual) for(let a=Dl; a+D0<=fc.dur-0.1; a+=0.25){ if(clear(a)){ ok=a; break; } } // the loop's lead-in and the opener both need footage no earlier video showed
-      if(ok==null) return; f.src=+ok.toFixed(3); } }
-  if(fc.kind==="image" || f.src>=Dl-0.01){ l.clip=f.clip; l.src=fc.kind==="image"?0:Math.max(0,f.src-Dl); l._rev=false; l._loop=true; } }
+function loopTail(segs,relaxed){ if(segs.length<2) return false; const f=segs[0], l=segs[segs.length-1], Dl=(l.end-l.start)*(l._rate||1), fc=S.clips[f.clip], D0=(f.end-f.start)*(f._rate||1); if(!fc||l._lock||l._manual) return false;
+  if(fc.kind==="image"){ l.clip=f.clip; l.src=0; l._rev=false; l._ramp=false; l._loop=true; f._loopHead=true; return true; }
+  const sh=relaxed?[]:(shownSpans(f.clip)||[]), used=segs.slice(1,-1).filter(x=>x.clip===f.clip).map(x=>[x.src,x.src+(x.end-x.start)*(x._rate||1)]), busy=sh.concat(used), clear=a=>a>=Dl-0.01&&a+D0<=fc.dur-0.08&&!busy.some(([x,y])=>Math.min(y,a+D0)-Math.max(x,a-Dl)>0.04);
+  if(!clear(f.src)){ if(f._lock||f._manual) return false; let ok=null; for(let a=Math.max(Dl,0); a+D0<=fc.dur-0.08; a+=0.25){ if(clear(a)){ ok=a; break; } } // the loop's lead-in and the opener both need footage no earlier video showed
+    if(ok==null) return false; f.src=+ok.toFixed(3); }
+  l.clip=f.clip; l.src=+Math.max(0,f.src-Dl).toFixed(3); l._rev=false; l._ramp=false; l._loop=true; f._loopHead=true; return true; }
+/* the last word on a Short's loop, after every other pass: the last shot is the moment just before the opener, framed the
+   same way, so the replay runs straight on. When the opener's clip can't hold that lead-in, footage an earlier video showed
+   is allowed, and failing that the opener moves to a clip long enough for both. */
+function sealLoop(segs){ if(!segs||segs.length<2) return; const f=segs[0], l=segs[segs.length-1]; if(l._lock||l._manual) return;
+  f._rev=false; f._ramp=false; l._rev=false; l._ramp=false; l._freeze=0; l._endShot=false; l._holdFrom=null; f._holdFrom=null;
+  let ok=loopTail(segs)||loopTail(segs,true);
+  if(!ok&&!f._lock&&!f._manual){ const Dl=(l.end-l.start)*(l._rate||1), D0=(f.end-f.start)*(f._rate||1), inShort=new Set(segs.slice(1,-1).map(x=>x.clip)), coll=typeof collOf==="function"?collOf(f.clip):null;
+    const cands=S.clips.map((c,ci)=>({c,ci})).filter(({c,ci})=>c.samples&&!c.off&&c.kind!=="image"&&!isExcluded(ci)&&!inShort.has(ci)&&c.dur>=Dl+D0+0.2&&!(c.samples.some(x=>x.cut||x.dark)&&false));
+    let best=null, bs=-1e9; for(const {c,ci} of cands){ let v=0; if(coll&&collOf(ci)===coll) v+=3; if(S._cast&&S._cast.set.has(collOf(ci))) v+=1.5; if(S._castPool&&S._castPool.has(ci)) v+=0.5;
+      const m=c.samples.reduce((a,x)=>a+(x.mN!=null?x.mN:Math.min(1,(x.motion||0)/12)),0)/c.samples.length; v+=m; if((shownSpans(ci)||[]).length) v-=0.7; if(v>bs){ bs=v; best=ci; } }
+    if(best!=null){ f.clip=best; f.src=+Math.min(S.clips[best].dur-D0-0.1,Math.max(Dl+0.05,0.25)).toFixed(3); f._act=null; ok=loopTail(segs,true); } }
+  if(ok){ l._move=null; l._dmove=null; f._move=null; f._dmove=null; l._focus=f._focus||null; l._cm=f._cm; l.tr={type:"cut",dur:0}; } // no camera drift between the two halves of the join
+  if(!ok) crumb("loop: couldn't join the end to the opening");
+  return ok; }
 function makeExportPlan(ep,win){
   if(!S.plan) return null; S._planGen=(S._planGen||0)+1;
   const base=S.plan.filter(s=>s.end>win[0]+0.01 && s.start<win[1]-0.01).map(cloneSeg);
   if(!base.length) return S.plan;
   if(!PRO()){ if(!ep.short) return S.plan; // industry rules off: still loop short-form cleanly, nothing else changes
-    base[0].src+=Math.max(0,win[0]-base[0].start); base[0].start=win[0]; base[base.length-1].end=win[1]; base[0].tr={type:"cut",dur:0}; loopTail(base); return base; }
+    base[0].src+=Math.max(0,win[0]-base[0].start); base[0].start=win[0]; base[base.length-1].end=win[1]; base[0].tr={type:"cut",dur:0}; sealLoop(base); return base; }
   base[0].src+=Math.max(0,win[0]-base[0].start); base[0].start=win[0]; base[base.length-1].end=win[1];
   const len=win[1]-win[0], short=!!ep.short, calm=CALM_DIRECTORS.includes(S.direct);
   const fast=["Frantic strobe","Glitch nightmare","Doodle pop"].includes(S.direct);
@@ -130,6 +144,7 @@ function makeExportPlan(ep,win){
   });
   advanceClips(segs); // a last check once every shot is final: no stretch of footage is shown twice
   fitFootage(segs); // and no shot runs past the end of its clip
+  if(short) sealLoop(segs); // and the end joins the opening, whatever the passes above did to either
   return segs;
 }
 
