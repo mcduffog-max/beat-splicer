@@ -128,6 +128,7 @@ function shotReasons(seg,pick){ const W=pick.why, out=[], c=S.clips[pick.clip], 
   if(W.share<0.2) out.push({k:0.2,t:"Footage you haven't seen much yet"});
   if(W.ca<-0.5){ const nm=collName(collOf(pick.clip)); if(nm) out.push({k:0.85,t:`From “${nm}”, this section’s collection`}); } else if(W.ca<-0.2){ const nm=collName(collOf(pick.clip)); if(nm) out.push({k:0.45,t:`From “${nm}”, one of this video’s collections`}); }
   if(W.sm<-0.15) out.push({k:0.35,t:"Follows on from the shot before in what it shows"});
+  if(W.tr<-0.3){ const tw=treatReason(seg,pick); if(tw) out.push({k:0.4-W.tr,t:tw}); }
   if(!out.length) out.push({k:0.1,t:"Keeps the edit varied: this footage isn't used nearby"});
   return out.sort((a,b)=>b.k-a.k).slice(0,3); }
 S.vetoes=S.vetoes||new Set();
@@ -166,7 +167,7 @@ function chooseClip(seg, ctx, exclude){
       if(clip.kind!=="image"){ for(const x of clip.samples) if((x.cut||x.dark) && x.t>start+0.1 && x.t<start+D-0.1){ cost+=1.5; break; } } // or run through one
       if(clip.wm&&clip.wm.length&&wmBlocked(clip,start,D)) cost+=6; // a watermark that can't be framed out: use other footage
       if(seg.e>0.7 && (clip.kind==="image" || s.mN<0.2)) cost+=0.35;  // loud moments want movement
-      const W={q:qualityCost(seg,clip,s,ctx), cn:continuityCost(seg,s,ctx), se:seeCost(seg,s,ci), st:storyCost(seg,clip,ci,s,ctx), mo:motifCost(seg,clip,ci,s), ou:outlineCost(seg,clip,ci,s,ctx), ly:lyricCost(seg,clip,ci,s)+vetoCost(seg,ci), pl:placeCost(seg,ci,ctx), rt:retentionCost(seg,clip,s,ctx), om:ownMotifCost(seg,ci,s), nt:noteCost(seg,clip,s), rf:refMotionCost(clip,s), ca:castCost(seg,ci), sm:meaningCost(seg,s,ctx), mc:clip.kind==="image"?0:matchCutCost(seg,clip,ci,start,ctx), share, dcol};
+      const W={q:qualityCost(seg,clip,s,ctx), cn:continuityCost(seg,s,ctx), se:seeCost(seg,s,ci), st:storyCost(seg,clip,ci,s,ctx), mo:motifCost(seg,clip,ci,s), ou:outlineCost(seg,clip,ci,s,ctx), ly:lyricCost(seg,clip,ci,s)+vetoCost(seg,ci), pl:placeCost(seg,ci,ctx), rt:retentionCost(seg,clip,s,ctx), om:ownMotifCost(seg,ci,s), nt:noteCost(seg,clip,s), rf:refMotionCost(clip,s), ca:castCost(seg,ci), sm:meaningCost(seg,s,ctx), tr:treatCost(seg,clip,s,ctx), mc:clip.kind==="image"?0:matchCutCost(seg,clip,ci,start,ctx), share, dcol};
       cost+=tasteSum(W); // each judgement weighted by what your blind picks have taught (all 1 until then)
       { const raw=clip.kind==="image"?0:(s.motion||0), still=Math.max(0,1-raw/1.2); // only genuinely still footage is penalised; any real motion is welcome
         if(ctx.short) cost+=1.6*still+(clip.kind==="image"?0.6+Math.max(0,D-1)*0.8:0);  // short-form lives on movement; a still never holds long
@@ -203,7 +204,7 @@ function buildPlan(){ S._planGen=(S._planGen||0)+1; refreshExclusion(); refreshF
     if(c && (c.kind==="image" || next+D<c.dur-0.05)){ segs[i].clip=p.clip; segs[i].src=c.kind==="image"?0:next; segs[i]._pattern=true; } }
   applyRefrain(segs); advanceClips(segs); assignFocus(segs); assignReverse(segs,typeof short!=="undefined"?short:false); restrainMoves(segs); actionAlign(segs); assignCamera(segs,typeof short!=="undefined"?short:false);
   applyLocks(segs); fitFootage(segs); if(S.sel!=null && !segs[S.sel]) S.sel=null;
-  S.plan=segs; assignTransitions(); try{ renderCollBar(); }catch(e){} clearTimeout(S._actT); S._actT=setTimeout(()=>measureAction().catch(()=>{}),3000); drawTimeline(); renderStats(); updateButtons(); saveProjectSoon(); if(S.sel!=null) showShot(S.sel);
+  S.plan=segs; assignTransitions(); try{ renderCollBar(); renderTreatment(); }catch(e){} clearTimeout(S._actT); S._actT=setTimeout(()=>measureAction().catch(()=>{}),3000); drawTimeline(); renderStats(); updateButtons(); saveProjectSoon(); if(S.sel!=null) showShot(S.sel);
 }
 /* A clip that comes back never shows the same frames twice: each return carries on forward from its last use, or,
    when the clip has no room left ahead, steps back before its first. Refrains and bookends return to the same clip and

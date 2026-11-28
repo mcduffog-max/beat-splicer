@@ -626,3 +626,8 @@ body:not(.s-song) #statsBox{display:none}
 .coll-th[aria-pressed="true"]{border-color:var(--accent,#7c5cff);outline:2px solid var(--accent,#7c5cff);outline-offset:1px}
 .coll-move{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;background:var(--card,#fff)}
 .coll-move select,.coll-move input{min-width:0;flex:1}
+
+.treat{margin:0 0 8px}.treat summary{cursor:pointer;font-weight:600}.treat ol{margin:6px 0 0 1.2em;padding:0}.treat li{margin:2px 0}.treat i{opacity:.75}
+.coll-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}
+.coll-role{font-size:.78rem;opacity:.75;min-width:84px}
+.coll-meta{font-size:.8rem;opacity:.8;margin:-2px 0 6px}

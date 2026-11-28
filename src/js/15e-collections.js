@@ -56,7 +56,7 @@ function collIdOf(c){ const k=c.name+"|"+(c.file?c.file.size:0), mv=collUser().m
 function collExists(id){ return !/^u:/.test(id)||collUser().made.some(x=>x.id===id); }
 function collOf(ci){ return S._colls&&S._colls.byClip?S._colls.byClip[ci]:null; }
 /* the whole library as collections, rebuilt when clips change; deterministic, so names and moves stick */
-function buildCollections(){ S._catGen=(S._catGen||0)+1; labelVecsSaved(); const U=collUser(), map=new Map(), byClip=[];
+function buildCollections(){ S._catGen=(S._catGen||0)+1; labelVecsSaved(); treatVecsSaved(); const U=collUser(), map=new Map(), byClip=[];
   /* a day with only one or two clips of a kind joins that month; a month with one or two joins the kind as a whole */
   const ids=S.clips.map(c=>c.samples?collIdOf(c):null), merge=(re,to)=>{ const n=new Map(); ids.forEach(id=>{ if(id) n.set(id,(n.get(id)||0)+1); }); ids.forEach((id,i)=>{ const m=id&&re.exec(id); if(m&&n.get(id)<3&&!S.clips[i]._userColl) ids[i]=to(m); }); };
   S.clips.forEach((c,i)=>{ c._userColl=!!collUser().moves[c.name+"|"+(c.file?c.file.size:0)]; });
@@ -109,10 +109,12 @@ function castVideo(segs){ S._cast=null; S._castPool=null; const C=S._colls||buil
   const AS=(S.an&&S.an.sections&&S.an.sections.length)?S.an.sections:null, secs=AS?AS.map((x,i)=>({i,e:x.energy!=null?x.energy:0.5,kind:x.kind,g:x.group!=null?x.group:"s"+i})):[...new Set(segs.map(s=>secIdx(s.start)))].map(i=>{ const ss=segs.filter(s=>secIdx(s.start)===i); return {i,g:"s"+i,e:ss.reduce((a,s)=>a+(s.e||0),0)/Math.max(1,ss.length)}; });
   const parts=new Map(); secs.forEach(x=>{ const k=x.kind==="chorus"?"chorus":x.g; if(!parts.has(k)) parts.set(k,{k,e:0,n:0,secs:[]}); const P=parts.get(k); P.e+=x.e; P.n++; P.secs.push(x.i); });
   const PL=[...parts.values()].map(P=>({...P,e:P.e/P.n})).sort((a,b)=>a.e-b.e), byE=[...cast].sort((a,b)=>a.g.mot-b.g.mot), bySec=new Map(), used=new Set();
-  PL.forEach((P,k)=>{ let pick=null; const words=P.secs.map(i=>T&&T.sec&&T.sec.get(i)).filter(Boolean)[0];
-    if(words){ pick=[...cast].sort((a,b)=>{ const va=collVec(a.g), vb=collVec(b.g); return (vb?dotV(words,vb):0)-(va?dotV(words,va):0); })[0]; }
-    else if(P.k==="chorus") pick=byE[byE.length-1];
-    else { const q=PL.length>1?k/(PL.length-1):0.5; pick=byE[Math.min(byE.length-1,Math.round(q*(byE.length-1)))]; if(used.has(pick.g.id)){ const free=byE.filter(x=>!used.has(x.g.id)&&x!==byE[byE.length-1]); if(free.length) pick=free.reduce((a,x)=>Math.abs(byE.indexOf(x)-q*(byE.length-1))<Math.abs(byE.indexOf(a)-q*(byE.length-1))?x:a,free[0]); } }
+  const TR=typeof songTreatment==="function"?songTreatment():null, moodOf=g=>{ if(g._mood!==undefined) return g._mood; const m=new Array(7).fill(0); let n=0; g.clips.forEach(ci=>{ const r=clipRM(S.clips[ci]); if(r){ r.m.forEach((v,i)=>m[i]+=v); n++; } }); return (g._mood=n?m.map(v=>v/n):null); };
+  PL.forEach((P,k)=>{ const words=P.secs.map(i=>T&&T.sec&&T.sec.get(i)).filter(Boolean)[0], pm=TR?(TR.secs.find(x=>x.i===P.secs[0])||{}).mood:null, q=PL.length>1?k/(PL.length-1):0.5;
+    let pick=null, bs=-1e9; cast.forEach(x=>{ const ei=byE.indexOf(x)/Math.max(1,byE.length-1); let v=-1.6*Math.abs(ei-q); // loud parts to lively scenes, quiet parts to calm ones
+      const gm=moodOf(x.g); if(pm&&gm) v+=8*(pm.reduce((a,w,i)=>a+w*gm[i],0)-1/7); // the scene that feels like this part
+      if(words){ const vv=collVec(x.g); if(vv) v+=6*dotV(words,vv); } // the scene this part's words describe
+      if(P.k==="chorus"&&x===byE[byE.length-1]) v+=0.8; if(used.has(x.g.id)) v-=0.9; if(v>bs){ bs=v; pick=x; } });
     used.add(pick.g.id); P.secs.forEach(i=>bySec.set(i,pick.g.id)); });
   const set=new Set(cast.map(x=>x.g.id)), clips=new Set(cast.flatMap(x=>x.cl));
   S._cast={ids:cast.map(x=>x.g.id), set, bySec, manual:!!(sel&&sel.length)};
@@ -141,7 +143,7 @@ function openCollections(){ $("collSheet").hidden=false; S._collPick=new Set(); 
 function renderCollSheet(){ const box=$("collBody"); if(!box) return; const C=buildCollections(); box.innerHTML=""; const U=collUser(); S._collPick=S._collPick||new Set();
   const learned=S.clips.filter(c=>c.samples&&catOf(c)).length, all=S.clips.filter(c=>c.samples).length;
   const st=document.createElement("p"); st.className="small"; st.textContent=learned>=all?`All ${all} clips are catalogued.`:seeAvailable()?`${learned} of ${all} clips catalogued so far. The rest are sorted as the app learns what's in them.`:`Collections here follow when clips were shot and your folders.`; box.appendChild(st);
-  let cat=undefined;
+  let cat=undefined; (S._collOpen||new Set()).forEach(id=>{ const g=C.byId.get(id); if(g) g._open=true; });
   C.list.forEach(g=>{ if(g.cat!==cat){ cat=g.cat; const h=document.createElement("h3"); h.className="coll-cat"; h.textContent=cat?CAT_NAME[cat]:"Other"; box.appendChild(h); }
     const row=document.createElement("div"); row.className="coll-row";
     const top=document.createElement("div"); top.className="coll-top"; const nm=document.createElement("input"); nm.type="text"; nm.value=g.name; nm.maxLength=40; nm.setAttribute("aria-label","Collection name"); nm.setAttribute("data-noi18n","");
@@ -149,9 +151,16 @@ function renderCollSheet(){ const box=$("collBody"); if(!box) return; const C=bu
     const n=document.createElement("span"); n.className="small coll-n"; n.textContent=String(g.n); n.title=n.ariaLabel=`${g.n}`; top.append(nm,n);
     if(g.id.startsWith("u:")&&!g.n){ const del=document.createElement("button"); del.type="button"; del.className="chip"; del.textContent="Remove"; del.onclick=()=>{ U.made=U.made.filter(x=>x.id!==g.id); delete U.names[g.id]; saveCollUser(); renderCollSheet(); renderCollBar(); }; top.appendChild(del); }
     row.appendChild(top);
-    const strip=document.createElement("div"); strip.className="coll-strip"; const lim=g._open?g.n:12;
-    g.clips.slice(0,lim).forEach(ci=>{ const c=S.clips[ci], k=clipKey(ci), im=document.createElement("button"); im.type="button"; im.className="coll-th"; im.title=c.name; im.setAttribute("aria-pressed",String(S._collPick.has(k)));
-      if(c.thumb) im.style.backgroundImage=`url(${c.thumb})`; im.onclick=()=>{ S._collPick.has(k)?S._collPick.delete(k):S._collPick.add(k); im.setAttribute("aria-pressed",String(S._collPick.has(k))); renderCollMove(); }; strip.appendChild(im); });
+    /* inside a collection, the coverage a director cuts between, the way an editor bins a scene */
+    const rms=g.clips.map(ci=>({ci,rm:typeof clipRM==="function"?clipRM(S.clips[ci]):null})), byRole=new Map(), moodN={};
+    rms.forEach(x=>{ const k=x.rm?x.rm.role:"other"; if(!byRole.has(k)) byRole.set(k,[]); byRole.get(k).push(x.ci); if(x.rm) moodN[x.rm.mood]=(moodN[x.rm.mood]||0)+1; });
+    const moods=Object.keys(moodN).sort((a,b)=>moodN[b]-moodN[a]).slice(0,2).map(k=>MOOD_NAME[k]), cover=[...byRole.entries()].filter(([k])=>k!=="other").sort((a,b)=>b[1].length-a[1].length).map(([k,v])=>`${t(ROLE_NAME[k])} ${v.length}`);
+    if(cover.length||moods.length){ const meta=document.createElement("div"); meta.className="coll-meta"; meta.setAttribute("data-noi18n",""); meta.textContent=[cover.join(" · "),moods.length?t("Feels {}").replace("{}",moods.map(m=>t(m)).join(", ")):""].filter(Boolean).join(". "); row.appendChild(meta); }
+    const strip=document.createElement("div"); strip.className="coll-strip"; let shownN=0; const lim=g._open?g.n:12;
+    const order=ROLE_IDS.concat(["other"]).filter(k=>byRole.has(k)), oneRole=order.length<=1;
+    order.forEach(k=>{ const list=byRole.get(k); if(shownN>=lim) return; let dst=strip; if(!oneRole){ dst=document.createElement("div"); dst.className="coll-grp"; const h=document.createElement("span"); h.className="coll-role"; h.textContent=k==="other"?"Not read yet":ROLE_NAME[k]; dst.appendChild(h); strip.appendChild(dst); }
+      list.forEach(ci=>{ if(shownN>=lim) return; shownN++; const c=S.clips[ci], key=clipKey(ci), im=document.createElement("button"); im.type="button"; im.className="coll-th"; im.title=c.name; im.setAttribute("aria-pressed",String(S._collPick.has(key)));
+        if(c.thumb) im.style.backgroundImage=`url(${c.thumb})`; im.onclick=()=>{ S._collPick.has(key)?S._collPick.delete(key):S._collPick.add(key); im.setAttribute("aria-pressed",String(S._collPick.has(key))); renderCollMove(); }; dst.appendChild(im); }); });
     if(g.n>lim){ const more=document.createElement("button"); more.type="button"; more.className="chip"; more.textContent=`+${g.n-lim} more`; more.onclick=()=>{ g._open=true; S._collOpen=(S._collOpen||new Set()).add(g.id); renderCollSheet(); }; strip.appendChild(more); }
     row.appendChild(strip); box.appendChild(row); });
   (S._collOpen||new Set()).forEach(id=>{ const g=C.byId.get(id); if(g) g._open=true; });
