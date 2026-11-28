@@ -107,7 +107,7 @@ function lastExportNotice(){ try{ const l=JSON.parse(localStorage.getItem("beats
     status(`Your last export didn’t finish: it stopped at ${l.pct??"?"}%${l.hidden?" while the tab was in the background":""}. ${l.safe?"It was already in safe mode, so":"Next time, Make video runs in safe mode (slower, easier on the phone). If it still stops,"} tap “Copy error details” and send them to me.`,true); $("errBtn").hidden=false; }catch(e){} }
 async function runPassDecode(outs,win,plan,eng){
   crumb("export: getting ready"); await ensureFonts(); await stayAwake(true); exportLog({stage:"start",pct:0,formats:outs.map(o=>o.ep.id)});
-  const [ws,we]=win, len=we-ws, F=readFx(); S.activePlan=plan;
+  const [ws,we]=win, len=we-ws, F=readFx(); S.activePlan=plan; S._lastPlan=plan;
   const state={record:true,stopped:false,stop:()=>{ state.stopped=true; }}; S.running=state; updateButtons();
   const elFor=[]; S.elFor=elFor; const stage=$("stage"), sg=stage.getContext("2d");
   const slots=[[new DecodeSlot(),new ElemSlot()],[new DecodeSlot(),new ElemSlot()]]; // two of each for the whole export: memory stays flat
@@ -121,6 +121,13 @@ async function runPassDecode(outs,win,plan,eng){
   const swapClip=j=>{ const s=plan[j], bad=S.clips[s.clip]; badClips.add(s.clip);
     const pool=S.clips.map((c,k)=>k).filter(k=>{ const c=S.clips[k]; return c.samples&&!c.off&&!badClips.has(k)&&k!==s.clip&&(c.kind==="image"||c.dur>=0.5); });
     if(!pool.length) return false;
+    /* a Short's opener and its loop shot are one piece of footage split by the replay: they move together, to a clip long
+       enough for both, with the loop shot the moment just before the opener */
+    const head=plan[0], tail=plan[plan.length-1], looped=tail&&tail._loop&&plan.length>1&&(j===0||j===plan.length-1)&&head.clip===tail.clip;
+    if(looped){ const Dh=(head.end-head.start)*(head._rate||1), Dt=(tail.end-tail.start)*(tail._rate||1), inUse=new Set(plan.slice(1,-1).map(x=>x.clip));
+      const fit=pool.filter(k=>{ const c=S.clips[k]; return c.kind==="image"||c.dur>=Dh+Dt+0.2; }), fresh=fit.filter(k=>!inUse.has(k)), list=fresh.length?fresh:fit;
+      if(list.length){ const k=list[0], c=S.clips[k]; head.clip=k; tail.clip=k; if(c.kind==="image"){ head.src=0; tail.src=0; } else { head.src=+Math.min(c.dur-Dh-0.1,Math.max(Dt+0.05,0.25)).toFixed(3); tail.src=+Math.max(0,head.src-Dt).toFixed(3); }
+        head._rev=tail._rev=false; head._ramp=tail._ramp=false; if(!swapped.includes(bad.name)) swapped.push(bad.name); crumb(`loop: opener and loop shot moved together to ${c.name}`); return true; } }
     const k=pool[(j*7)%pool.length], c=S.clips[k]; s.clip=k; s.src=c.kind==="image"?0:Math.min(Math.max(0,c.dur-(s.end-s.start)-0.1),s.src%Math.max(0.5,c.dur-0.5));
     if(!swapped.includes(bad.name)) swapped.push(bad.name); return true; };
   /* footage that comes out black (when the clip isn't dark there) or stops moving is a decoding problem on this phone, not
