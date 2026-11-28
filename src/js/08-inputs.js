@@ -103,8 +103,10 @@ function addClips(files){ const list=[...files]; return heavy("Studying your cli
 /* the subfolder a clip came from, below the folder you chose ("" at the top): your own sorting becomes a collection */
 function folderOfFile(f){ let p=f._path||f.webkitRelativePath||""; if(!p) return ""; const parts=p.split("/").filter(Boolean); parts.pop(); if(f.webkitRelativePath&&!f._path) parts.shift(); return parts.join("/").slice(0,120); }
 async function addClipsNow(files){
-  const vids=[...files].filter(f=>isVideo(f)||isImage(f));
+  let vids=[...files].filter(f=>isVideo(f)||isImage(f));
   if(!vids.length) return;
+  try{ vids=await dropExactCopies(vids); }catch(e){} // the same file twice is read once
+  if(!vids.length){ status(S._dupSkipped===1?"That clip is already in.":"Those clips are already in."); S._dupSkipped=0; return; }
   const start=S.clips.length;
   vids.forEach(f=>S.clips.push({name:f.name, file:f, folder:folderOfFile(f), ...(f._doc?{doc:f._doc,docParent:f._parent}:{})}));
   renderClips();
@@ -123,7 +125,7 @@ async function addClipsNow(files){
   renderClips();
   if(S.an) foldAfter("Video clips");
   S._badClips=bad.map(c=>({name:c.name,size:c.file&&c.file.size,kept:!!(c.file&&c.file._kept),why:c.error}));
-  learnSoon();
+  learnSoon(); checkDuplicatesSoon();
   status(bad.length ? `${bad.length} clip${bad.length===1?"":"s"} couldn’t be used and ${bad.length===1?"was":"were"} skipped. ${badClipAdvice(bad)}` : "Clips ready.", bad.length>0);
   buildPlan();
 }

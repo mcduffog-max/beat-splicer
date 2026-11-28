@@ -25,7 +25,7 @@ const COLL_LABELS=[
   ["people playing a sport","Sport","sport"],["a gym workout","Gym","sport"],["skateboarding or surfing","Board sports","sport"],["someone running","Running","sport"],["a sports stadium","Stadium","sport"],
   ["a phone or computer screen","Screens","screens"],["a sign with text","Signs","screens"],["a video game","Gaming","screens"]];
 const COLL_ATTR=["a scene at night","a scene in daylight","inside a room","outdoors in the open air"];
-const COLL_VER=1;
+const COLL_VER=2;
 /* ---- what you've decided: kept on this device, across projects ---- */
 function collUser(){ if(S._collUser) return S._collUser; let u=null; try{ u=JSON.parse(localStorage.getItem("beatsplicerColls")||"null"); }catch(e){}
   u=u&&typeof u==="object"?u:{}; u.names=u.names||{}; u.moves=u.moves||{}; u.made=u.made||[]; u.n=u.n||0; return (S._collUser=u); }
@@ -38,13 +38,26 @@ function labelVecsSaved(){ if(_labVecs) return true; try{ const v=JSON.parse(loc
 async function labelVecs(){ if(labelVecsSaved()) return _labVecs; if(_labLoading) return _labLoading;
   _labLoading=(async()=>{ const v=await embedTexts(COLL_LABELS.map(x=>x[0]).concat(COLL_ATTR)); _labVecs=v; try{ localStorage.setItem("beatsplicerLabelVecs",JSON.stringify({n:v.length,ver:COLL_VER,p:v.map(packVec)})); }catch(e){} return v; })();
   try{ return await _labLoading; } finally{ _labLoading=null; } }
-/* one clip: the average of what its moments show, against every label */
-function classifyClip(c){ const V=_labVecs; if(!V) return null; const vs=(c.samples||[]).map(sampleVec).filter(Boolean); if(!vs.length) return null;
-  const m=new Float32Array(vs[0].length); vs.forEach(v=>{ for(let i=0;i<m.length;i++) m[i]+=v[i]; }); const v=unitVec(m), nL=COLL_LABELS.length;
-  const p=softmax(V.slice(0,nL).map(q=>100*dotV(q,v))), cat={}; p.forEach((x,i)=>{ const k=COLL_LABELS[i][2]; cat[k]=(cat[k]||0)+x; });
-  const best=CAT_IDS.reduce((a,k)=>(cat[k]||0)>(cat[a]||0)?k:a,CAT_IDS[0]), top=p.map((x,i)=>[i,x]).sort((a,b)=>b[1]-a[1]).slice(0,3).filter(x=>x[1]>=0.06).map(x=>[x[0],+x[1].toFixed(2)]);
+/* one clip: what it is about, from all its moments. Where it is and what's going on decide the category; a person seen
+   close up in a place is filed by the place (the person is coverage within that scene, see 15f), so People is a clip's
+   category only when nothing around the person says where or what. An activity (dancing, running, surfing…) counts
+   only when the clip actually moves. */
+const ACTION_LABELS=new Set(["children playing","people swimming","people dancing","someone playing a guitar","people playing a sport","a gym workout","skateboarding or surfing","someone running","someone cooking","a road seen through a car windscreen","people at a party"]);
+function classifyClip(c){ const V=_labVecs; if(!V) return null; const own=(c.samples||[]).filter(s=>s.ce&&!s.ceb), vs=(own.length?own:(c.samples||[])).map(sampleVec).filter(Boolean); if(!vs.length) return null;
+  const nL=COLL_LABELS.length, mot=(c.samples||[]).reduce((a,s)=>a+(s.mN!=null?s.mN:Math.min(1,(s.motion||0)/12)),0)/Math.max(1,(c.samples||[]).length), moving=c.kind!=="image"&&mot>=0.18;
+  const P=vs.map(v=>{ const p=softmax(V.slice(0,nL).map(q=>100*dotV(q,v))); COLL_LABELS.forEach((x,i)=>{ if(ACTION_LABELS.has(x[0])&&!moving) p[i]*=0.45; }); const s=p.reduce((a,b)=>a+b,0); return p.map(x=>x/s); });
+  const lab=COLL_LABELS.map((_,i)=>{ let mx=0,mean=0; P.forEach(p=>{ mx=Math.max(mx,p[i]); mean+=p[i]; }); return 0.5*mx+0.5*mean/P.length; }); // a place seen in any moment counts, not just the average
+  const cat={}; lab.forEach((x,i)=>{ const k=COLL_LABELS[i][2]; cat[k]=(cat[k]||0)+x; });
+  const ctx=CAT_IDS.filter(k=>k!=="people"&&k!=="screens").reduce((a,k)=>Math.max(a,cat[k]||0),0); if(ctx>=0.18) cat.people=(cat.people||0)*0.55; // context outranks a face
+  const best=CAT_IDS.reduce((a,k)=>(cat[k]||0)>(cat[a]||0)?k:a,CAT_IDS[0]), top=lab.map((x,i)=>[i,x]).sort((a,b)=>((COLL_LABELS[b[0]][2]===best)-(COLL_LABELS[a[0]][2]===best))||b[1]-a[1]).filter(([i])=>COLL_LABELS[i][2]===best||lab[i]>=0.12).slice(0,3).filter(x=>x[1]>=0.05).map(x=>[x[0],+x[1].toFixed(2)]);
+  const act=lab.map((x,i)=>[i,x]).filter(([i])=>ACTION_LABELS.has(COLL_LABELS[i][0])).sort((a,b)=>b[1]-a[1])[0];
+  const m=new Float32Array(vs[0].length); vs.forEach(v=>{ for(let i=0;i<m.length;i++) m[i]+=v[i]; }); const v=unitVec(m);
   const night=softmax([100*dotV(V[nL],v),100*dotV(V[nL+1],v)])[0], indoor=softmax([100*dotV(V[nL+2],v),100*dotV(V[nL+3],v)])[0];
-  return {c:best, p:+(cat[best]||0).toFixed(2), l:top, n:+night.toFixed(2), i:+indoor.toFixed(2)}; }
+  const pp=P.reduce((a,p)=>a+COLL_LABELS.reduce((t,x,i)=>t+(x[2]==="people"?p[i]:0),0),0)/P.length;
+  return {c:best, p:+(cat[best]||0).toFixed(2), l:top, n:+night.toFixed(2), i:+indoor.toFixed(2), a:act&&act[1]>=0.1&&moving?act[0]:null, pe:+pp.toFixed(2)}; }
+/* a clip in words: "Beach · dancing · people · night" */
+function clipAbout(c){ const r=catOf(c); if(!r) return ""; const parts=[]; const li=r.l&&r.l[0]?r.l[0][0]:null; if(li!=null) parts.push(t(COLL_LABELS[li][1])); else parts.push(t(CAT_NAME[r.c]));
+  if(r.a!=null&&r.a!==li) parts.push(t(COLL_LABELS[r.a][1])); if(r.pe>=0.35&&r.c!=="people") parts.push(t("People")); if(r.n>=0.65) parts.push(t("Night")); return parts.join(" · "); }
 function catOf(c){ if(!c) return null; if(c._catG===S._catGen&&c._cat!==undefined) return c._cat; const k=c.name+"|"+(c.file?c.file.size:0), st=catalogStore();
   let r=null; if(_labVecs&&c.samples&&c.samples.some(s=>s.ce)){ const fresh=c._catN===c.samples.filter(s=>s.ce).length&&c._cat; r=fresh||classifyClip(c); if(r&&!fresh){ c._catN=c.samples.filter(s=>s.ce).length; st.k[k]=r; saveCatalogSoon(); } }
   if(!r) r=st.k[k]||null; c._cat=r; c._catG=S._catGen; return r; }
@@ -61,7 +74,7 @@ function buildCollections(){ S._catGen=(S._catGen||0)+1; labelVecsSaved(); treat
   const ids=S.clips.map(c=>c.samples?collIdOf(c):null), merge=(re,to)=>{ const n=new Map(); ids.forEach(id=>{ if(id) n.set(id,(n.get(id)||0)+1); }); ids.forEach((id,i)=>{ const m=id&&re.exec(id); if(m&&n.get(id)<3&&!S.clips[i]._userColl) ids[i]=to(m); }); };
   S.clips.forEach((c,i)=>{ c._userColl=!!collUser().moves[c.name+"|"+(c.file?c.file.size:0)]; });
   merge(/^a:([^:]+):(\d{4}-\d\d)-\d\d$/,m=>`a:${m[1]}:${m[2]}`); merge(/^a:([^:]+):\d{4}-\d\d$/,m=>`a:${m[1]}:`);
-  S.clips.forEach((c,ci)=>{ if(!c.samples) return; const id=ids[ci]; byClip[ci]=id; if(!map.has(id)) map.set(id,{id,clips:[],cats:{},labs:{},mot:0,vec:null}); const g=map.get(id); g.clips.push(ci);
+  S.clips.forEach((c,ci)=>{ if(!c.samples||c._dupOf&&!c._dupUse) return; const id=ids[ci]; byClip[ci]=id; if(!map.has(id)) map.set(id,{id,clips:[],cats:{},labs:{},mot:0,vec:null}); const g=map.get(id); g.clips.push(ci);
     const r=catOf(c); if(r){ g.cats[r.c]=(g.cats[r.c]||0)+1; (r.l||[]).slice(0,1).forEach(([li])=>{ g.labs[li]=(g.labs[li]||0)+1; }); }
     let m=0; (c.samples||[]).forEach(s=>m+=s.mN!=null?s.mN:Math.min(1,(s.motion||0)/12)); g.mot+=m/Math.max(1,c.samples.length); });
   U.made.forEach(x=>{ if(!map.has(x.id)) map.set(x.id,{id:x.id,clips:[],cats:{},labs:{},mot:0}); });
@@ -159,11 +172,15 @@ function renderCollSheet(){ const box=$("collBody"); if(!box) return; const C=bu
     const strip=document.createElement("div"); strip.className="coll-strip"; let shownN=0; const lim=g._open?g.n:12;
     const order=ROLE_IDS.concat(["other"]).filter(k=>byRole.has(k)), oneRole=order.length<=1;
     order.forEach(k=>{ const list=byRole.get(k); if(shownN>=lim) return; let dst=strip; if(!oneRole){ dst=document.createElement("div"); dst.className="coll-grp"; const h=document.createElement("span"); h.className="coll-role"; h.textContent=k==="other"?"Not read yet":ROLE_NAME[k]; dst.appendChild(h); strip.appendChild(dst); }
-      list.forEach(ci=>{ if(shownN>=lim) return; shownN++; const c=S.clips[ci], key=clipKey(ci), im=document.createElement("button"); im.type="button"; im.className="coll-th"; im.title=c.name; im.setAttribute("aria-pressed",String(S._collPick.has(key)));
+      list.forEach(ci=>{ if(shownN>=lim) return; shownN++; const c=S.clips[ci], key=clipKey(ci), im=document.createElement("button"); im.type="button"; im.className="coll-th"; im.title=c.name+(clipAbout(c)?" · "+clipAbout(c):""); im.setAttribute("aria-pressed",String(S._collPick.has(key)));
         if(c.thumb) im.style.backgroundImage=`url(${c.thumb})`; im.onclick=()=>{ S._collPick.has(key)?S._collPick.delete(key):S._collPick.add(key); im.setAttribute("aria-pressed",String(S._collPick.has(key))); renderCollMove(); }; dst.appendChild(im); }); });
     if(g.n>lim){ const more=document.createElement("button"); more.type="button"; more.className="chip"; more.textContent=`+${g.n-lim} more`; more.onclick=()=>{ g._open=true; S._collOpen=(S._collOpen||new Set()).add(g.id); renderCollSheet(); }; strip.appendChild(more); }
     row.appendChild(strip); box.appendChild(row); });
   (S._collOpen||new Set()).forEach(id=>{ const g=C.byId.get(id); if(g) g._open=true; });
+  { const D=duplicateClips(); if(D.length){ const h=document.createElement("h3"); h.className="coll-cat"; h.textContent=`Duplicates set aside (${D.length})`; box.appendChild(h);
+      const p=document.createElement("p"); p.className="small"; p.textContent="The same footage as a clip already in. They're left out of edits and folders."; box.appendChild(p);
+      const strip=document.createElement("div"); strip.className="coll-strip"; D.slice(0,24).forEach(({c})=>{ const im=document.createElement("span"); im.className="coll-th"; im.title=c.name; if(c.thumb) im.style.backgroundImage=`url(${c.thumb})`; strip.appendChild(im); });
+      if(D.some(x=>!x.c._dupUse)){ const b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent="Use them anyway"; b.onclick=useDuplicates; strip.appendChild(b); } box.appendChild(strip); } }
   renderCollMove(); try{ renderOrganise(); }catch(e){} }
 function renderCollMove(){ const bar=$("collMove"); if(!bar) return; const n=(S._collPick||new Set()).size; bar.hidden=!n; if(!n) return; const C=S._colls;
   $("collMoveN").textContent=`${n} clip${n===1?"":"s"} selected`; const sel=$("collTo"); sel.innerHTML="";

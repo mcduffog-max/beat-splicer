@@ -27,28 +27,36 @@ async function embedTexts(list){ const need=list.filter(t=>!_txtCache.has(t)); i
   return list.map(t=>_txtCache.get(t)); }
 const dotV=(a,b)=>{ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*b[i]; return s; };
 /* read every moment of every clip once; runs in the background, pauses during exports, saves as it goes */
-async function seeAll(auto){ if(!seeAvailable()||S._seeBusy) return; if(auto&&S._seeFailAt&&Date.now()-S._seeFailAt<10*60e3) return; /* started by itself: a failed download waits ten minutes before trying again */ const todo=S.clips.filter(c=>c.samples&&c.samples.some(s=>!s.ce)&&(c.file||c.img)); if(!todo.length){ seeReady(); return; } S._seeBusy=true; renderSee();
+/* the moments read for a clip: spread over the whole clip, more for long clips (5 to 8) */
+const SEE_V=2;
+function seePicks(c){ const sm=c.samples||[]; if(c.kind==="image") return sm.slice(0,1); const n=Math.max(5,Math.min(8,Math.round((c.dur||0)/6))); if(sm.length<=n) return sm; return [...Array(n).keys()].map(k=>sm[Math.round(k*(sm.length-1)/(n-1))]); }
+async function seeAll(auto){ if(!seeAvailable()||S._seeBusy) return; if(auto&&S._seeFailAt&&Date.now()-S._seeFailAt<10*60e3) return; /* started by itself: a failed download waits ten minutes before trying again */ const todo=S.clips.filter(c=>c.samples&&(c.file||c.img)&&(c.samples.some(s=>!s.ce)||seePicks(c).some(s=>s.cev!==SEE_V))); if(!todo.length){ seeReady(); return; } S._seeBusy=true; renderSee();
   try{ await heavy("Learning what's in your clips",async()=>{
       if(!auto) status("Downloading the picture-and-word model (about 150 MB, once)…"); await seeModel((f,q)=>status(`Downloading the picture-and-word model: ${Math.round(q*100)}%…`));
       const v=analysisPlayer(), cv=document.createElement("canvas"); cv.width=224; cv.height=224; const g=cv.getContext("2d",{willReadFrequently:true});
-      const frame=src=>{ const w=src.videoWidth||src.naturalWidth, h=src.videoHeight||src.naturalHeight, k=Math.max(224/w,224/h); g.drawImage(src,(224-w*k)/2,(224-h*k)/2,w*k,h*k); };
-      const shot=async(c,ks)=>{ const sm=c.samples, pick=sm.length<=5?sm:[0,1,2,3,4].map(k=>sm[Math.round(k*(sm.length-1)/4)]), want=ks.map(k=>pick[Math.min(pick.length-1,k)]).filter(s=>s&&!s.ce);
-        if(c.kind==="image"){ if(!sm.some(s=>s.ce)){ frame(c.img); const e=await embedCanvas(cv); sm.forEach(s=>{ s.ce=packVec(e); }); } return; }
+      /* each moment is read twice: the whole frame (where it is, what's going on around the person) and the centre (the
+         subject), and the two readings are combined; a square crop alone cuts most of a phone video's scene away */
+      const read=async src=>{ const w=src.videoWidth||src.naturalWidth, h=src.videoHeight||src.naturalHeight;
+        let k=Math.max(224/w,224/h); g.drawImage(src,(224-w*k)/2,(224-h*k)/2,w*k,h*k); const a=await embedCanvas(cv);
+        k=Math.min(224/w,224/h); g.fillStyle="#808080"; g.fillRect(0,0,224,224); g.drawImage(src,(224-w*k)/2,(224-h*k)/2,w*k,h*k); const b=await embedCanvas(cv);
+        const m=new Float32Array(a.length); for(let i=0;i<m.length;i++) m[i]=a[i]+b[i]; return unitVec(m); };
+      const shot=async(c,ks)=>{ const sm=c.samples, pick=seePicks(c), want=ks.map(k=>pick[Math.min(pick.length-1,k)]).filter(s=>s&&(!s.ce||s.cev!==SEE_V));
+        if(c.kind==="image"){ if(want.length||!sm.some(s=>s.ce)){ const e=packVec(await read(c.img)); sm.forEach(s=>{ s.ce=e; s.cev=SEE_V; }); } return; }
         if(!want.length) return; const url=URL.createObjectURL(c.file); try{ v.src=url; await waitEvent(v,"loadeddata",15000);
-          for(const s of want){ await seekTo(v,s.t); frame(v); s.ce=packVec(await embedCanvas(cv)); } }catch(e){} finally{ v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); }
+          for(const s of want){ await seekTo(v,s.t); s.ce=packVec(await read(v)); s.cev=SEE_V; s.ceb=0; } }catch(e){} finally{ v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); }
         c._pv=null; c._catN=null; };
       // first one moment of every clip, so the whole library is catalogued early; then the other four moments of each
       try{ await labelVecs(); await treatVecs(); }catch(e){}
       for(let pass=0;pass<2;pass++){ for(let n=0;n<todo.length;n++){ while(S.running) await new Promise(r=>setTimeout(r,2000)); const c=todo[n]; if(!S.clips.includes(c)) continue;
-          await shot(c,pass===0?[2]:[0,1,3,4]);
-          if(pass===1){ const sm=c.samples, pk=sm.filter(s=>s.ce); sm.forEach(s=>{ if(!s.ce&&pk.length){ const nb=pk.reduce((a,x)=>Math.abs(x.t-s.t)<Math.abs(a.t-s.t)?x:a,pk[0]); s.ce=nb.ce; } }); c._pv=null; c._catN=null; }
+          const np=seePicks(c).length; await shot(c,pass===0?[Math.floor(np/2)]:[...Array(np).keys()]);
+          if(pass===1&&c.kind!=="image"){ const sm=c.samples, pk=seePicks(c).filter(s=>s.ce&&s.cev===SEE_V); sm.forEach(s=>{ if(pk.includes(s)||!pk.length) return; if(!s.ce||s.ceb||s.cev!==SEE_V){ const nb=pk.reduce((a,x)=>Math.abs(x.t-s.t)<Math.abs(a.t-s.t)?x:a,pk[0]); s.ce=nb.ce; s.cev=SEE_V; s.ceb=1; } }); c._pv=null; c._catN=null; } // moments in between borrow the nearest reading
           if(n%3===0||n===todo.length-1) status(pass===0?`Cataloguing your clips: ${n+1} of ${todo.length}. You can keep working.`:`Learning what's in your clips: ${n+1} of ${todo.length}. You can keep working.`);
           if(n%25===24){ saveProjectSoon(); try{ buildCollections(); renderCollBar(); }catch(e){} } }
-        try{ buildCollections(); renderCollBar(); }catch(e){} if(pass===0&&!S.running&&S.an) buildPlan(); }
+        try{ buildCollections(); renderCollBar(); autoFileSoon(); }catch(e){} if(pass===0&&!S.running&&S.an) buildPlan(); }
       await seeShotLanguage(); S._placeKey=null; seeReady(); saveProjectSoon(); status("Done: your clips are catalogued into collections, and lyrics find shots that show what's sung."); themeSoon(); if(!S.running) buildPlan(); }); }
   catch(e){ S._seeFailAt=Date.now(); if(auto) crumb("picture model unavailable: "+String(e&&e.message||e).slice(0,80)); else status("Couldn't load the picture-and-word model: "+(e&&e.message||e),true); } // by itself: no alarm (no signal, say); it tries again later
   finally{ S._seeBusy=false; renderSee(); } }
-function seeCount(){ let n=0,t=0; S.clips.forEach(c=>(c.samples||[]).forEach(s=>{ t++; if(s.ce) n++; })); return [n,t]; }
+function seeCount(){ let n=0,t=0; S.clips.forEach(c=>(c.samples||[]).forEach(s=>{ t++; if(s.ce&&s.cev===SEE_V) n++; })); return [n,t]; }
 /* once clips are read, each lyric line is described too, and scored against every moment of footage */
 async function seeReady(){ S._seeLines=null; themeSoon(); if(!labelVecsSaved()||!treatVecsSaved()) labelVecs().then(()=>treatVecs()).then(()=>{ if(!S.running&&S.an) buildPlan(); }).catch(()=>{}); if(!seeShotLanguageSaved()&&S.clips.some(c=>c.samples&&c.samples.some(x=>x.ce))) seeShotLanguage().then(()=>{ S._placeKey=null; if(S._seeScale&&!S.running) buildPlan(); }); if(!S.lyrics||!S.lyrics.lines.length) return; try{ const texts=[...new Set(S.lyrics.lines.map(l=>l.text).filter(Boolean))]; const vs=await embedTexts(texts);
     const all=[]; S.clips.forEach(c=>(c.samples||[]).forEach(s=>{ const v=sampleVec(s); if(v) all.push(v); })); if(!all.length) return;

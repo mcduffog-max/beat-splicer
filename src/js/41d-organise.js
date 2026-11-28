@@ -9,15 +9,26 @@ function saveMovesLog(L){ try{ localStorage.setItem(MOVES_KEY,JSON.stringify(L.s
 function safeName(s){ return String(s||"").replace(/[\\/:*?"<>|]/g," ").replace(/\s+/g," ").trim().slice(0,60)||"Clips"; }
 function canOrganise(){ return !!(NATIVE&&NP("Folder")&&savedFolders().clips); }
 /* which clips go where: only clips that came from the remembered clips folder, and not those already in their place */
-function organisePlan(){ const fo=savedFolders().clips; if(!fo) return []; const C=buildCollections(), root=fo.uri+"/document/", out=[];
-  S.clips.forEach((c,ci)=>{ if(!c.samples||!c.doc||!c.docParent||!String(c.doc).startsWith(root)) return; const g=C.byId.get(C.byClip[ci]); if(!g||g.id.startsWith("f:")) return; // your own subfolders stay as they are
-    const path=`${safeName(g.cat?CAT_NAME[g.cat]:"Other")}/${safeName(g.name)}`; if((c.folder||"")===path) return; out.push({ci,path}); });
+function organisePlan(onlyKnown){ const fo=savedFolders().clips; if(!fo) return []; const C=buildCollections(), root=fo.uri+"/document/", out=[];
+  S.clips.forEach((c,ci)=>{ if(!c.samples||c._dupOf||!c.doc||!c.docParent||!String(c.doc).startsWith(root)) return; const g=C.byId.get(C.byClip[ci]); if(!g||g.id.startsWith("f:")) return; // your own subfolders stay as they are
+    if(onlyKnown&&!catOf(c)) return; // filing by itself waits until the clip has been read
+    const path=fileTarget(ci,g,C); if((c.folder||"")===path) return; out.push({ci,path}); });
   return out; }
+/* where a clip goes: an existing collection folder when it belongs with that scene (same kind, close in look), so new
+   clips join the folders you have instead of starting near-identical new ones; otherwise its own collection's folder */
+function fileTarget(ci,g,C){ const c=S.clips[ci], r=catOf(c), v=placeVec(c); let best=null, bs=0;
+  for(const f of C.list){ if(!f.id.startsWith("f:")||!f.n) continue; if(r&&f.cat&&f.cat!==r.c) continue; const fv=collVec(f); if(!fv||!v) continue;
+    let sc=dotV(fv,v); if(f.name.split(" · ")[0]===g.auto.split(" · ")[0]) sc+=0.04; if(sc>bs){ bs=sc; best=f; } }
+  if(best&&bs>=0.84) return best.id.slice(2);
+  return `${safeName(g.cat?CAT_NAME[g.cat]:"Other")}/${safeName(g.name)}`; }
+function autoFileOn(){ try{ return localStorage.getItem("beatsplicerAutoFile")==="1"; }catch(e){ return false; } }
+let _afT=0; function autoFileSoon(){ if(!canOrganise()||!autoFileOn()) return; clearTimeout(_afT); _afT=setTimeout(()=>{ if(!S.running&&!S._organising&&organisePlan(true).length) organiseFolder({auto:true}).catch(()=>{}); },4000); }
 let _orgArm=0;
-async function organiseFolder(){ const FP=NP("Folder"), b=$("collOrg"); let fo=savedFolders().clips; if(!FP||!fo||S.running||S._organising) return;
-  const plan=organisePlan(); if(!plan.length){ status("Everything is already in its folder."); return; }
-  if(Date.now()-_orgArm>5000){ _orgArm=Date.now(); b.textContent=`Tap again to move ${plan.length} clips into subfolders of “${fo.name}”`; setTimeout(()=>{ if(Date.now()-_orgArm>=5000) renderOrganise(); },5100); return; }
-  _orgArm=0; let ok=false; try{ ok=!!(await FP.check({uri:fo.uri})).write; }catch(e){}
+async function organiseFolder(opts){ const auto=!!(opts&&opts.auto), FP=NP("Folder"), b=$("collOrg"); let fo=savedFolders().clips; if(!FP||!fo||S.running||S._organising) return;
+  const plan=organisePlan(auto); if(!plan.length){ if(!auto) status("Everything is already in its folder."); return; }
+  if(auto){ let w=false; try{ w=!!(await FP.check({uri:fo.uri})).write; }catch(e){} if(!w){ S._autoFileBlocked=true; renderOrganise(); return; } } // by itself it never asks; the sheet says how to allow it
+  else if(Date.now()-_orgArm>5000){ _orgArm=Date.now(); b.textContent=`Tap again to move ${plan.length} clips into subfolders of “${fo.name}”`; setTimeout(()=>{ if(Date.now()-_orgArm>=5000) renderOrganise(); },5100); return; }
+  _orgArm=0; let ok=auto; if(!ok) try{ ok=!!(await FP.check({uri:fo.uri})).write; }catch(e){}
   if(!ok){ status(`Choose “${fo.name}” again and allow the app to change it, so it can organise the folder.`); let f; try{ f=await FP.pick(); }catch(e){ renderOrganise(); return; }
     if(f.uri!==fo.uri){ status(`That’s a different folder from “${fo.name}”. Choose “${fo.name}” itself to organise it.`,true); renderOrganise(); return; }
     saveFolder("clips",{uri:f.uri,name:f.name||fo.name}); fo=savedFolders().clips; }
@@ -30,7 +41,9 @@ async function organiseFolder(){ const FP=NP("Folder"), b=$("collOrg"); let fo=s
       catch(e){ failed++; if(failed<=3) crumb(`organise: couldn't move ${c.name}: ${e&&e.message||e}`); } } }
   finally{ S._organising=false; if(log.items.length){ const L=movesLog(); L.push(log); saveMovesLog(L); } saveCollUser(); buildCollections(); saveProjectSoon(); }
   crumb(`organised “${fo.name}”: ${moved} moved into ${dirs.size} folders, ${failed} failed`);
-  status(`Moved ${moved} clips into ${dirs.size} folders in “${fo.name}”.`+(failed?` Couldn’t move ${failed}.`:"")+" Put them back undoes it.",failed>0);
+  if(moved) try{ if(!auto) localStorage.setItem("beatsplicerAutoFile","1"); }catch(e){} S._autoFileBlocked=false; // from now on new clips are filed as they arrive
+  if(auto) status(moved===1?`Filed 1 new clip into its folder in “${fo.name}”.`:`Filed ${moved} new clips into their folders in “${fo.name}”.`);
+  else status(`Moved ${moved} clips into ${dirs.size} folders in “${fo.name}”.`+(failed?` Couldn’t move ${failed}.`:"")+" Put them back undoes it.",failed>0);
   renderCollSheet(); renderCollBar(); }
 async function unorganiseFolder(){ const FP=NP("Folder"), L=movesLog(), log=L[L.length-1]; if(!FP||!log||S.running||S._organising) return;
   S._organising=true; let back=0, failed=0;
@@ -41,5 +54,6 @@ async function unorganiseFolder(){ const FP=NP("Folder"), L=movesLog(), log=L[L.
   status(`Put ${back} clips back where they were in “${log.folder}”.`+(failed?` Couldn’t move ${failed}.`:" The empty subfolders can be deleted."),failed>0);
   renderCollSheet(); renderCollBar(); }
 function renderOrganise(){ const row=$("collOrgRow"); if(!row) return; row.hidden=!canOrganise(); if(row.hidden) return; const fo=savedFolders().clips, n=organisePlan().length, L=movesLog();
+  const af=$("collAuto"); if(af){ af.checked=autoFileOn(); $("collAutoNote").hidden=!S._autoFileBlocked; }
   $("collOrg").textContent=n?`Organise “${fo.name}” into subfolders (${n} clips)`:`“${fo.name}” is organised`; $("collOrg").disabled=!n;
   $("collUndo").hidden=!L.length; if(L.length) $("collUndo").textContent=`Put them back (${L[L.length-1].items.length} clips)`; }

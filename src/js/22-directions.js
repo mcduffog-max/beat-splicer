@@ -99,7 +99,7 @@ async function saveProject(){ try{ if(navigator.storage&&navigator.storage.persi
     let budget=3e9; budget-=S.audioFile.size; const audioKey=await putFile(S.audioFile);
     const clips=[]; for(const c of S.clips){ if(!c.samples||!c.file) continue; if(c.file.size>budget) continue; budget-=c.file.size;
       let fileKey; try{ fileKey=await putFile(c.file); }catch(e){ if(!S._saveErrN){ S._saveErrN=1; crumb("couldn't keep "+c.name+" for next time: "+(e&&e.message||e)); } continue; } // one clip that won't store mustn't stop the rest of the project being remembered
-      clips.push({name:c.name,folder:c.folder||"",doc:c.doc||"",docParent:c.docParent||"",fileKey,kind:c.kind||"video",dur:c.dur,samples:c.samples,thumb:c.thumb,w:c.w,h:c.h,crop:c.crop,mute:!!c.mute,tags:c.tags||null,mv:c.mv||1,off:!!c.off,wm:c.wm,faces:faceSave(c)}); }
+      clips.push({name:c.name,dupOf:c._dupOf||null,dupUse:!!c._dupUse,dupOff:!!c._dupOff,folder:c.folder||"",doc:c.doc||"",docParent:c.docParent||"",fileKey,kind:c.kind||"video",dur:c.dur,samples:c.samples,thumb:c.thumb,w:c.w,h:c.h,crop:c.crop,mute:!!c.mute,tags:c.tags||null,mv:c.mv||1,off:!!c.off,wm:c.wm,faces:faceSave(c)}); }
     const ovs=S.overlays.map(o=>({name:o.name,pos:o.pos,size:o.size,opacity:o.opacity,blend:o.blend,timing:o.timing,anim:o.anim,file:o.file})).filter(o=>o.file);
     { const want=new Set([audioKey,...clips.map(c=>c.fileKey)]); for(const k of [...S.savedKeys]){ if(!want.has(k)){ await PDB.del(k); S.savedKeys.delete(k); } } } // files no longer in the project
     await PDB.put("project",{v:2,vetoes:[...(S.vetoes||[])],style:S.style,trims:S.trims||[],locks:[...(S.locks||new Map())],lyrics:S.lyrics||null,outline:S.outline||null,castMode:S.castMode,sceneMode:S.sceneMode,faceCast:S.faceCast||[],cast:S.cast,mainChar:S.mainChar,collSel:[...(S.collSel||[])],castSeed:S._castSeed||0,meta:S.meta||null,saved:Date.now(),audioKey,audioName:S.audioName,an:S.an,clips,skipped:S.clips.filter((c,ci)=>c.samples&&!c.off&&!isExcluded(ci)).length-clips.length,overlays:ovs,seed:S.seed,winPick:S.winPick||0,direct:S.direct||null,titles:S.titles,eps:S.eps,protagonist:S.protagonist||null});
@@ -121,7 +121,7 @@ async function restoreProject(p){
     { const n=p.clips.filter(c=>!c.file).length; if(n){ crumb(`restore: ${n} clip(s) missing`); p.skipped=(p.skipped||0)+n; } }
     p.clips=p.clips.filter(c=>c.file);
     S.savedKeys=new Set([p.audioKey,...p.clips.map(c=>c.fileKey)].filter(k=>k&&!/^k:/.test(k)));
-    S.clips=p.clips.map(c=>({...c,url:URL.createObjectURL(c.file)}));
+    S.clips=p.clips.map(c=>({...c,_dupOf:c.dupOf||null,_dupUse:!!c.dupUse,_dupOff:!!c.dupOff,url:URL.createObjectURL(c.file)}));
     for(const c of S.clips){ if(c.kind==="image"){ c.img=new Image(); c.img.src=c.url; try{ await c.img.decode(); }catch(e){} } }
     { const old=S.clips.filter(c=>c.kind!=="image" && c.mv!==2); // measured with the older motion method: measure again so movement is judged correctly
       for(let k=0;k<old.length;k++){ status(`Re-measuring movement in your clips (${k+1} of ${old.length})…`); try{ const fresh=await analyzeClip(old[k].file); URL.revokeObjectURL(fresh.url); old[k].samples=fresh.samples; old[k].mv=2; old[k].wm=fresh.wm; }catch(e){} } }
@@ -138,7 +138,7 @@ async function restoreProject(p){
     if(p.direct){ S.direct=p.direct; $("direct").value=p.direct; }
     $("audioInfo").textContent=`${S.audioName}, ${fmtTime(S.an.duration)} at about ${Math.round(S.an.bpm)} BPM. Feel: ${S.an.feel?S.an.feel.label:"4/4"}`; renderTempo(); $("listen").disabled=false;
     buildEndpointUI(); renderClips(); renderOverlays(); buildPlan(); syncCapWith(); renderTitles();
-    setTimeout(()=>backfillFlow().catch(()=>{}),4000); learnSoon(); if(S.clips.some(c=>c.samples&&c.samples.some(s=>s.ce))) setTimeout(()=>seeReady(),1500);
+    setTimeout(()=>backfillFlow().catch(()=>{}),4000); learnSoon(); checkDuplicatesSoon(); if(S.clips.some(c=>c.samples&&c.samples.some(s=>s.ce))) setTimeout(()=>seeReady(),1500);
     status("Project restored."+(p.skipped?" "+(p.skipped===1?"Left out: 1 clip. Add it again if you want it.":`Left out: ${p.skipped} clips. Add them again if you want them.`):""));
   }catch(e){ crumb("restore failed: "+(e&&e.message||e)); status(`Couldn’t restore that project (${String(e&&e.message||e).slice(0,120)}). Add your audio and clips again.`,true); }
   finally{ S._restoring=false; }
