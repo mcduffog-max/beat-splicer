@@ -46,7 +46,7 @@ async function seeAll(auto){ if(!seeAvailable()||S._seeBusy) return; if(auto&&S.
           for(const s of want){ await seekTo(v,s.t); s.ce=packVec(await read(v)); s.cev=SEE_V; s.ceb=0; } }catch(e){} finally{ v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); }
         c._pv=null; c._catN=null; };
       // first one moment of every clip, so the whole library is catalogued early; then the other four moments of each
-      try{ await labelVecs(); await treatVecs(); }catch(e){}
+      try{ await genreVecs(); await labelVecs(); await treatVecs(); }catch(e){}
       for(let pass=0;pass<2;pass++){ for(let n=0;n<todo.length;n++){ while(S.running) await new Promise(r=>setTimeout(r,2000)); const c=todo[n]; if(!S.clips.includes(c)) continue;
           const np=seePicks(c).length; await shot(c,pass===0?[Math.floor(np/2)]:[...Array(np).keys()]);
           if(pass===1&&c.kind!=="image"){ const sm=c.samples, pk=seePicks(c).filter(s=>s.ce&&s.cev===SEE_V); sm.forEach(s=>{ if(pk.includes(s)||!pk.length) return; if(!s.ce||s.ceb||s.cev!==SEE_V){ const nb=pk.reduce((a,x)=>Math.abs(x.t-s.t)<Math.abs(a.t-s.t)?x:a,pk[0]); s.ce=nb.ce; s.cev=SEE_V; s.ceb=1; } }); c._pv=null; c._catN=null; } // moments in between borrow the nearest reading
@@ -58,7 +58,7 @@ async function seeAll(auto){ if(!seeAvailable()||S._seeBusy) return; if(auto&&S.
   finally{ S._seeBusy=false; renderSee(); } }
 function seeCount(){ let n=0,t=0; S.clips.forEach(c=>(c.samples||[]).forEach(s=>{ t++; if(s.ce&&s.cev===SEE_V) n++; })); return [n,t]; }
 /* once clips are read, each lyric line is described too, and scored against every moment of footage */
-async function seeReady(){ S._seeLines=null; themeSoon(); if(!labelVecsSaved()||!treatVecsSaved()) labelVecs().then(()=>treatVecs()).then(()=>{ if(!S.running&&S.an) buildPlan(); }).catch(()=>{}); if(!seeShotLanguageSaved()&&S.clips.some(c=>c.samples&&c.samples.some(x=>x.ce))) seeShotLanguage().then(()=>{ S._placeKey=null; if(S._seeScale&&!S.running) buildPlan(); }); if(!S.lyrics||!S.lyrics.lines.length) return; try{ const texts=[...new Set(S.lyrics.lines.map(l=>l.text).filter(Boolean))]; const vs=await embedTexts(texts);
+async function seeReady(){ S._seeLines=null; themeSoon(); if(!labelVecsSaved()||!treatVecsSaved()||!genreVecsSaved()) genreVecs().then(()=>labelVecs()).then(()=>treatVecs()).then(()=>{ if(!S.running&&S.an) buildPlan(); }).catch(()=>{}); if(!seeShotLanguageSaved()&&S.clips.some(c=>c.samples&&c.samples.some(x=>x.ce))) seeShotLanguage().then(()=>{ S._placeKey=null; if(S._seeScale&&!S.running) buildPlan(); }); if(!S.lyrics||!S.lyrics.lines.length) return; try{ const texts=[...new Set(S.lyrics.lines.map(l=>l.text).filter(Boolean))]; const vs=await embedTexts(texts);
     const all=[]; S.clips.forEach(c=>(c.samples||[]).forEach(s=>{ const v=sampleVec(s); if(v) all.push(v); })); if(!all.length) return;
     const map=new Map(); texts.forEach((t,i)=>{ const q=vs[i]; let m=0,m2=0; for(const v of all){ const d=dotV(q,v); m+=d; m2+=d*d; } m/=all.length; map.set(t,{q,m,sd:Math.sqrt(Math.max(1e-6,m2/all.length-m*m))}); });
     S._seeLines=map; if(!S.running) buildPlan(); }catch(e){} }

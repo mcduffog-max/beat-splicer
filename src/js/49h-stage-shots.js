@@ -76,9 +76,12 @@ $("scRejVid").onclick=()=>rejectStage(false); $("scRejNever").onclick=()=>reject
 $("scPrev").onclick=()=>shotStep(-1); $("scNext").onclick=()=>shotStep(1);
 /* ---- what the video is about: a category, or a few words ---- */
 function aboutNow(){ return S.about||{cat:"",text:""}; }
-function renderAbout(){ const sel=$("aboutCat"); if(!sel) return; if(!sel.options.length||sel.options.length<2){ sel.innerHTML=""; const o=document.createElement("option"); o.value=""; o.textContent="About: let the app decide"; sel.appendChild(o);
+function renderAbout(){ const sel=$("aboutCat"); if(!sel) return; if(sel.options.length<2){ sel.innerHTML=""; const o=document.createElement("option"); o.value=""; o.textContent="About: let the app decide"; sel.appendChild(o);
     CATS.forEach(([k,n])=>{ const x=document.createElement("option"); x.value=k; x.textContent=n; sel.appendChild(x); }); }
+  { const gs=$("aboutGenre"), sg=S.meta&&S.meta.genre?songGenre&&(()=>{ const keep=S.about; S.about={...(keep||{}),genre:""}; const r=songGenre(); S.about=keep; return r; })():null; gs.innerHTML="";
+    const o=document.createElement("option"); o.value=""; o.textContent=sg?`Song genre: ${t(SONG_GENRE_NAME[sg.id])} (from the song)`:"Song genre: not known"; o.setAttribute("data-noi18n",""); gs.appendChild(o);
+    SONG_GENRES.forEach(([k,n])=>{ const x=document.createElement("option"); x.value=k; x.textContent=n; gs.appendChild(x); }); gs.value=(S.about&&S.about.genre)||""; }
   const A=aboutNow(); sel.value=A.cat||""; if(document.activeElement!==$("aboutText")) $("aboutText").value=A.text||""; $("aboutBar").hidden=!S.clips.some(c=>c.samples); }
-function aboutChanged(){ S.about={cat:$("aboutCat").value,text:$("aboutText").value.trim().slice(0,120)}; S._theme=null; S._treat=null; saveProjectSoon(); themeSoon(); if(!S.running&&S.an) buildPlan(); }
-$("aboutCat").addEventListener("change",aboutChanged);
+function aboutChanged(){ S.about={cat:$("aboutCat").value,genre:$("aboutGenre").value,text:$("aboutText").value.trim().slice(0,120)}; S._theme=null; S._treat=null; saveProjectSoon(); themeSoon(); if(!S.running&&S.an) buildPlan(); }
+$("aboutCat").addEventListener("change",aboutChanged); $("aboutGenre").addEventListener("change",aboutChanged);
 { let ta=0; $("aboutText").addEventListener("input",()=>{ clearTimeout(ta); ta=setTimeout(aboutChanged,900); }); }

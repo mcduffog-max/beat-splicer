@@ -25,7 +25,7 @@ const COLL_LABELS=[
   ["people playing a sport","Sport","sport"],["a gym workout","Gym","sport"],["skateboarding or surfing","Board sports","sport"],["someone running","Running","sport"],["a sports stadium","Stadium","sport"],
   ["a phone or computer screen","Screens","screens"],["a sign with text","Signs","screens"],["a video game","Gaming","screens"]];
 const COLL_ATTR=["a scene at night","a scene in daylight","inside a room","outdoors in the open air"];
-const COLL_VER=2;
+const COLL_VER=3;
 /* ---- what you've decided: kept on this device, across projects ---- */
 function collUser(){ if(S._collUser) return S._collUser; let u=null; try{ u=JSON.parse(localStorage.getItem("beatsplicerColls")||"null"); }catch(e){}
   u=u&&typeof u==="object"?u:{}; u.names=u.names||{}; u.moves=u.moves||{}; u.made=u.made||[]; u.n=u.n||0; return (S._collUser=u); }
@@ -34,9 +34,9 @@ function saveCollUser(){ try{ localStorage.setItem("beatsplicerColls",JSON.strin
 function catalogStore(){ if(S._catalog) return S._catalog; let m=null; try{ m=JSON.parse(localStorage.getItem("beatsplicerCatalog")||"null"); }catch(e){} return (S._catalog=(m&&m.v===COLL_VER&&m.k)?m:{v:COLL_VER,k:{}}); }
 let _catSaveT=0; function saveCatalogSoon(){ clearTimeout(_catSaveT); _catSaveT=setTimeout(()=>{ try{ const m=catalogStore(), keys=Object.keys(m.k); if(keys.length>6000) keys.slice(0,keys.length-6000).forEach(k=>delete m.k[k]); localStorage.setItem("beatsplicerCatalog",JSON.stringify(m)); }catch(e){} },1500); }
 let _labVecs=null, _labLoading=null;
-function labelVecsSaved(){ if(_labVecs) return true; try{ const v=JSON.parse(localStorage.getItem("beatsplicerLabelVecs")||"null"); if(v&&v.n===COLL_LABELS.length+COLL_ATTR.length&&v.ver===COLL_VER){ _labVecs=v.p.map(unpackVec); return true; } }catch(e){} return false; }
+function labelVecsSaved(){ if(!_genVecs) genreVecsSaved(); if(_labVecs) return true; try{ const v=JSON.parse(localStorage.getItem("beatsplicerLabelVecs")||"null"); if(v&&v.n===COLL_LABELS.length+COLL_ATTR.length&&v.ver===COLL_VER){ _labVecs=v.p.map(unpackVec); return true; } }catch(e){} return false; }
 async function labelVecs(){ if(labelVecsSaved()) return _labVecs; if(_labLoading) return _labLoading;
-  _labLoading=(async()=>{ const v=await embedTexts(COLL_LABELS.map(x=>x[0]).concat(COLL_ATTR)); _labVecs=v; try{ localStorage.setItem("beatsplicerLabelVecs",JSON.stringify({n:v.length,ver:COLL_VER,p:v.map(packVec)})); }catch(e){} return v; })();
+  _labLoading=(async()=>{ try{ await genreVecs(); }catch(e){} const v=await embedTexts(COLL_LABELS.map(x=>x[0]).concat(COLL_ATTR)); _labVecs=v; try{ localStorage.setItem("beatsplicerLabelVecs",JSON.stringify({n:v.length,ver:COLL_VER,p:v.map(packVec)})); }catch(e){} return v; })();
   try{ return await _labLoading; } finally{ _labLoading=null; } }
 /* one clip: what it is about, from all its moments. Where it is and what's going on decide the category; a person seen
    close up in a place is filed by the place (the person is coverage within that scene, see 15f), so People is a clip's
@@ -54,12 +54,13 @@ function classifyClip(c){ const V=_labVecs; if(!V) return null; const own=(c.sam
   const m=new Float32Array(vs[0].length); vs.forEach(v=>{ for(let i=0;i<m.length;i++) m[i]+=v[i]; }); const v=unitVec(m);
   const night=softmax([100*dotV(V[nL],v),100*dotV(V[nL+1],v)])[0], indoor=softmax([100*dotV(V[nL+2],v),100*dotV(V[nL+3],v)])[0];
   const pp=P.reduce((a,p)=>a+COLL_LABELS.reduce((t,x,i)=>t+(x[2]==="people"?p[i]:0),0),0)/P.length;
-  return {c:best, p:+(cat[best]||0).toFixed(2), l:top, n:+night.toFixed(2), i:+indoor.toFixed(2), a:act&&act[1]>=0.1&&moving?act[0]:null, pe:+pp.toFixed(2)}; }
+  const G=typeof clipGenre==="function"?clipGenre(vs,best):{g:null,gp:0};
+  return {c:best, p:+(cat[best]||0).toFixed(2), l:top, n:+night.toFixed(2), i:+indoor.toFixed(2), a:act&&act[1]>=0.1&&moving?act[0]:null, pe:+pp.toFixed(2), g:G.g, gp:G.gp}; }
 /* a clip in words: "Beach · dancing · people · night" */
 function clipAbout(c){ const r=catOf(c); if(!r) return ""; const parts=[]; const li=r.l&&r.l[0]?r.l[0][0]:null; if(li!=null) parts.push(t(COLL_LABELS[li][1])); else parts.push(t(CAT_NAME[r.c]));
-  if(r.a!=null&&r.a!==li) parts.push(t(COLL_LABELS[r.a][1])); if(r.pe>=0.35&&r.c!=="people") parts.push(t("People")); if(r.n>=0.65) parts.push(t("Night")); return parts.join(" · "); }
+  if(r.g&&r.gp>=0.2) parts.unshift(t(GENRE_NAME[r.g])); if(r.a!=null&&r.a!==li) parts.push(t(COLL_LABELS[r.a][1])); if(r.pe>=0.35&&r.c!=="people") parts.push(t("People")); if(r.n>=0.65) parts.push(t("Night")); return parts.join(" · "); }
 function catOf(c){ if(!c) return null; if(c._catG===S._catGen&&c._cat!==undefined) return c._cat; const k=c.name+"|"+(c.file?c.file.size:0), st=catalogStore();
-  let r=null; if(_labVecs&&c.samples&&c.samples.some(s=>s.ce)){ const fresh=c._catN===c.samples.filter(s=>s.ce).length&&c._cat; r=fresh||classifyClip(c); if(r&&!fresh){ c._catN=c.samples.filter(s=>s.ce).length; st.k[k]=r; saveCatalogSoon(); } }
+  let r=null; if(_labVecs&&c.samples&&c.samples.some(s=>s.ce)){ const fresh=c._catN===c.samples.filter(s=>s.ce).length&&c._cat&&(c._cat.gp>0||!_genVecs)&&c._cat; r=fresh||classifyClip(c); if(r&&!fresh){ c._catN=c.samples.filter(s=>s.ce).length; st.k[k]=r; saveCatalogSoon(); } }
   if(!r) r=st.k[k]||null; c._cat=r; c._catG=S._catGen; return r; }
 /* ---- collections ---- */
 function shootDay(c){ const t=c.file&&c.file.lastModified; if(!t||t<9e11) return ""; const d=new Date(t); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
@@ -69,20 +70,20 @@ function collIdOf(c){ const k=c.name+"|"+(c.file?c.file.size:0), mv=collUser().m
 function collExists(id){ return !/^u:/.test(id)||collUser().made.some(x=>x.id===id); }
 function collOf(ci){ return S._colls&&S._colls.byClip?S._colls.byClip[ci]:null; }
 /* the whole library as collections, rebuilt when clips change; deterministic, so names and moves stick */
-function buildCollections(){ S._catGen=(S._catGen||0)+1; labelVecsSaved(); treatVecsSaved(); const U=collUser(), map=new Map(), byClip=[];
+function buildCollections(){ S._catGen=(S._catGen||0)+1; labelVecsSaved(); treatVecsSaved(); genreVecsSaved(); const U=collUser(), map=new Map(), byClip=[];
   /* a day with only one or two clips of a kind joins that month; a month with one or two joins the kind as a whole */
   const ids=S.clips.map(c=>c.samples?collIdOf(c):null), merge=(re,to)=>{ const n=new Map(); ids.forEach(id=>{ if(id) n.set(id,(n.get(id)||0)+1); }); ids.forEach((id,i)=>{ const m=id&&re.exec(id); if(m&&n.get(id)<3&&!S.clips[i]._userColl) ids[i]=to(m); }); };
   S.clips.forEach((c,i)=>{ c._userColl=!!collUser().moves[c.name+"|"+(c.file?c.file.size:0)]; });
   merge(/^a:([^:]+):(\d{4}-\d\d)-\d\d$/,m=>`a:${m[1]}:${m[2]}`); merge(/^a:([^:]+):\d{4}-\d\d$/,m=>`a:${m[1]}:`);
   S.clips.forEach((c,ci)=>{ if(!c.samples||c._dupOf&&!c._dupUse) return; const id=ids[ci]; byClip[ci]=id; if(!map.has(id)) map.set(id,{id,clips:[],cats:{},labs:{},mot:0,vec:null}); const g=map.get(id); g.clips.push(ci);
-    const r=catOf(c); if(r){ g.cats[r.c]=(g.cats[r.c]||0)+1; (r.l||[]).slice(0,1).forEach(([li])=>{ g.labs[li]=(g.labs[li]||0)+1; }); }
+    const r=catOf(c); if(r){ const gg=r.g||CAT_GENRE[r.c]; if(gg){ g.gens=g.gens||{}; g.gens[gg]=(g.gens[gg]||0)+1; } g.cats[r.c]=(g.cats[r.c]||0)+1; (r.l||[]).slice(0,1).forEach(([li])=>{ g.labs[li]=(g.labs[li]||0)+1; }); }
     let m=0; (c.samples||[]).forEach(s=>m+=s.mN!=null?s.mN:Math.min(1,(s.motion||0)/12)); g.mot+=m/Math.max(1,c.samples.length); });
   U.made.forEach(x=>{ if(!map.has(x.id)) map.set(x.id,{id:x.id,clips:[],cats:{},labs:{},mot:0}); });
-  const list=[...map.values()]; list.forEach(g=>{ g.n=g.clips.length; g.mot=g.n?g.mot/g.n:0; g.cat=Object.keys(g.cats).sort((a,b)=>g.cats[b]-g.cats[a])[0]||(/^a:([^:]+)/.exec(g.id)||[])[1]||null; if(g.cat==="any") g.cat=null;
+  const list=[...map.values()]; list.forEach(g=>{ g.genre=g.gens?Object.keys(g.gens).sort((a,b)=>g.gens[b]-g.gens[a])[0]:null; g.n=g.clips.length; g.mot=g.n?g.mot/g.n:0; g.cat=Object.keys(g.cats).sort((a,b)=>g.cats[b]-g.cats[a])[0]||(/^a:([^:]+)/.exec(g.id)||[])[1]||null; if(g.cat==="any") g.cat=null;
     const li=Object.keys(g.labs).sort((a,b)=>g.labs[b]-g.labs[a])[0], day=/^a:[^:]*:(.+)$/.exec(g.id);
     g.auto=g.id.startsWith("a:")?((li!=null?COLL_LABELS[li][1]:g.cat?CAT_NAME[g.cat]:"Clips")+(day&&day[1]?" · "+dayLabel(day[1]):"")):g.id.startsWith("f:")?g.id.slice(2).split("/").filter(Boolean).pop():(U.made.find(x=>x.id===g.id)||{}).name||"Collection";
     g.name=U.names[g.id]||g.auto; g.own=g.id.startsWith("u:")||g.id.startsWith("f:")||!!U.names[g.id]; });
-  list.sort((a,b)=>(CAT_IDS.indexOf(a.cat)+1||99)-(CAT_IDS.indexOf(b.cat)+1||99)||b.n-a.n||a.name.localeCompare(b.name));
+  list.forEach(g=>{ if(!g.genre&&g.cat) g.genre=CAT_GENRE[g.cat]||null; }); list.sort((a,b)=>(GENRE_IDS.indexOf(a.genre)+1||99)-(GENRE_IDS.indexOf(b.genre)+1||99)||(CAT_IDS.indexOf(a.cat)+1||99)-(CAT_IDS.indexOf(b.cat)+1||99)||b.n-a.n||a.name.localeCompare(b.name));
   S._colls={list, byId:new Map(list.map(g=>[g.id,g])), byClip}; return S._colls; }
 function collVec(g){ if(g.vec!==null&&g.vec!==undefined) return g.vec; const vs=g.clips.map(ci=>placeVec(S.clips[ci])).filter(Boolean); if(!vs.length) return (g.vec=false); const m=new Float32Array(vs[0].length); vs.forEach(v=>{ for(let i=0;i<m.length;i++) m[i]+=v[i]; }); return (g.vec=unitVec(m)); }
 function collName(id){ const g=S._colls&&S._colls.byId.get(id); return g?g.name:""; }
@@ -106,7 +107,7 @@ function castVideo(segs){ S._cast=null; S._castPool=null; const C=S._colls||buil
   if(!sel&&(pool.length<2||total<10)) return null; // a small library is one collection already
   const T=S._theme&&S._theme.key?S._theme:null, theme=T&&T.v, r=rng(9173+(S._castSeed||0)*131+Math.round((S.an?S.an.duration:0)*10));
   const fitOf=x=>{ let f=Math.log(1+x.cl.length)*0.6; const v=collVec(x.g); if(theme&&v) x.th=dotV(theme,v); return f; };
-  pool.forEach(x=>{ x.fit=fitOf(x); }); { const ac=S.about&&S.about.cat; if(ac) pool.forEach(x=>{ x.fit+=x.g.cat===ac?3:-0.8; }); } // the category you said the video is about
+  pool.forEach(x=>{ x.fit=fitOf(x)+1.6*genreSuits(x.g.genre); }); /* footage of a genre that suits the song */ { const ac=S.about&&S.about.cat; if(ac) pool.forEach(x=>{ x.fit+=x.g.cat===ac?3:-0.8; }); } // the category you said the video is about
   if(theme){ const ths=pool.filter(x=>x.th!=null).map(x=>x.th), m=ths.reduce((a,b)=>a+b,0)/Math.max(1,ths.length), sd=Math.sqrt(ths.reduce((a,b)=>a+(b-m)*(b-m),0)/Math.max(1,ths.length))||0.02; pool.forEach(x=>{ if(x.th!=null) x.fit+=0.9*Math.max(-2,Math.min(3,(x.th-m)/sd)); }); }
   pool.forEach(x=>{ x.fit+=-Math.log(-Math.log(Math.max(1e-6,r())))*0.55; }); // a different, still sensible cast for each new idea
   let cast;
@@ -127,7 +128,7 @@ function castVideo(segs){ S._cast=null; S._castPool=null; const C=S._colls||buil
     let pick=null, bs=-1e9; cast.forEach(x=>{ const ei=byE.indexOf(x)/Math.max(1,byE.length-1); let v=-1.6*Math.abs(ei-q); // loud parts to lively scenes, quiet parts to calm ones
       const gm=moodOf(x.g); if(pm&&gm) v+=8*(pm.reduce((a,w,i)=>a+w*gm[i],0)-1/7); // the scene that feels like this part
       if(words){ const vv=collVec(x.g); if(vv) v+=6*dotV(words,vv); } // the scene this part's words describe
-      if(P.k==="chorus"&&x===byE[byE.length-1]) v+=0.8; if(used.has(x.g.id)) v-=0.9; if(S.about&&S.about.cat&&x.g.cat===S.about.cat) v+=used.has(x.g.id)?1.6:2.4; /* the video is about this: it leads most parts */ if(v>bs){ bs=v; pick=x; } });
+      if(P.k==="chorus"&&x===byE[byE.length-1]) v+=0.8; if(used.has(x.g.id)) v-=0.9; if(S.about&&S.about.cat&&x.g.cat===S.about.cat) v+=used.has(x.g.id)?1.6:2.4; /* the video is about this: it leads most parts */ v+=2.2*genreSuits(x.g.genre); /* footage of a genre that suits the song leads more parts */ if(v>bs){ bs=v; pick=x; } });
     used.add(pick.g.id); P.secs.forEach(i=>bySec.set(i,pick.g.id)); });
   const set=new Set(cast.map(x=>x.g.id)), clips=new Set(cast.flatMap(x=>x.cl));
   S._cast={ids:cast.map(x=>x.g.id), set, bySec, manual:!!(sel&&sel.length)};
@@ -135,7 +136,7 @@ function castVideo(segs){ S._cast=null; S._castPool=null; const C=S._colls||buil
   return S._cast; }
 /* the cost term: this section's collection first, the rest of the cast next, everything else only when it must */
 function castCost(seg,ci){ const C=S._cast; if(!C) return 0; const id=collOf(ci); if(id==null) return 0; const prim=C.bySec.get(secIdx(seg.start));
-  let ab=0; if(S.about&&S.about.cat&&S._colls){ const g=S._colls.byId.get(id); if(g&&g.cat===S.about.cat) ab=-0.6; } // what you said the video is about wins close calls
+  let ab=0; if(S._colls){ const g=S._colls.byId.get(id); if(g&&S.about&&S.about.cat&&g.cat===S.about.cat) ab=-0.6; if(g) ab-=0.45*genreSuits(g.genre); } // what you said the video is about wins close calls
   if(id===prim) return -1.2+ab; if(C.set.has(id)) return (seg.drop?-0.6:-0.25)+ab; return (C.manual?3:0.9)+ab; }
 /* neighbouring shots relate in what they show: not the same shot again, not a random leap mid-phrase */
 function meaningCost(seg,s,ctx){ const p=ctx.prevSm, pv=p&&sampleVec(p), v=sampleVec(s); if(!pv||!v) return 0; const d=dotV(pv,v);
@@ -158,7 +159,7 @@ function renderCollSheet(){ const box=$("collBody"); if(!box) return; const C=bu
   const learned=S.clips.filter(c=>c.samples&&catOf(c)).length, all=S.clips.filter(c=>c.samples).length;
   const st=document.createElement("p"); st.className="small"; st.textContent=learned>=all?`All ${all} clips are catalogued.`:seeAvailable()?`${learned} of ${all} clips catalogued so far. The rest are sorted as the app learns what's in them.`:`Collections here follow when clips were shot and your folders.`; box.appendChild(st);
   let cat=undefined; (S._collOpen||new Set()).forEach(id=>{ const g=C.byId.get(id); if(g) g._open=true; });
-  C.list.forEach(g=>{ if(g.cat!==cat){ cat=g.cat; const h=document.createElement("h3"); h.className="coll-cat"; h.textContent=cat?CAT_NAME[cat]:"Other"; box.appendChild(h); }
+  C.list.forEach(g=>{ if(g.genre!==cat){ cat=g.genre; const h=document.createElement("h3"); h.className="coll-cat"; h.textContent=cat?GENRE_NAME[cat]:"Other"; box.appendChild(h); }
     const row=document.createElement("div"); row.className="coll-row";
     const top=document.createElement("div"); top.className="coll-top"; const nm=document.createElement("input"); nm.type="text"; nm.value=g.name; nm.maxLength=40; nm.setAttribute("aria-label","Collection name"); nm.setAttribute("data-noi18n","");
     nm.onchange=()=>{ const v=nm.value.trim(); if(!v||v===g.auto) delete U.names[g.id]; else U.names[g.id]=v; if(g.id.startsWith("u:")){ const m=U.made.find(x=>x.id===g.id); if(m) m.name=v||m.name; } saveCollUser(); buildCollections(); renderCollBar(); };
@@ -169,7 +170,7 @@ function renderCollSheet(){ const box=$("collBody"); if(!box) return; const C=bu
     const rms=g.clips.map(ci=>({ci,rm:typeof clipRM==="function"?clipRM(S.clips[ci]):null})), byRole=new Map(), moodN={};
     rms.forEach(x=>{ const k=x.rm?x.rm.role:"other"; if(!byRole.has(k)) byRole.set(k,[]); byRole.get(k).push(x.ci); if(x.rm) moodN[x.rm.mood]=(moodN[x.rm.mood]||0)+1; });
     const moods=Object.keys(moodN).sort((a,b)=>moodN[b]-moodN[a]).slice(0,2).map(k=>MOOD_NAME[k]), cover=[...byRole.entries()].filter(([k])=>k!=="other").sort((a,b)=>b[1].length-a[1].length).map(([k,v])=>`${t(ROLE_NAME[k])} ${v.length}`);
-    if(cover.length||moods.length){ const meta=document.createElement("div"); meta.className="coll-meta"; meta.setAttribute("data-noi18n",""); meta.textContent=[cover.join(" · "),moods.length?t("Feels {}").replace("{}",moods.map(m=>t(m)).join(", ")):""].filter(Boolean).join(". "); row.appendChild(meta); }
+    if(cover.length||moods.length){ const meta=document.createElement("div"); meta.className="coll-meta"; meta.setAttribute("data-noi18n",""); meta.textContent=[g.cat?t(CAT_NAME[g.cat]):"",cover.join(" · "),moods.length?t("Feels {}").replace("{}",moods.map(m=>t(m)).join(", ")):""].filter(Boolean).join(". "); row.appendChild(meta); }
     const strip=document.createElement("div"); strip.className="coll-strip"; let shownN=0; const lim=g._open?g.n:12;
     const order=ROLE_IDS.concat(["other"]).filter(k=>byRole.has(k)), oneRole=order.length<=1;
     order.forEach(k=>{ const list=byRole.get(k); if(shownN>=lim) return; let dst=strip; if(!oneRole){ dst=document.createElement("div"); dst.className="coll-grp"; const h=document.createElement("span"); h.className="coll-role"; h.textContent=k==="other"?"Not read yet":ROLE_NAME[k]; dst.appendChild(h); strip.appendChild(dst); }

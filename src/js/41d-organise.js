@@ -7,10 +7,15 @@ const MOVES_KEY="beatsplicerMoves";
 function movesLog(){ try{ const L=JSON.parse(localStorage.getItem(MOVES_KEY)||"[]"); return Array.isArray(L)?L:[]; }catch(e){ return []; } }
 function saveMovesLog(L){ try{ localStorage.setItem(MOVES_KEY,JSON.stringify(L.slice(-5))); }catch(e){} }
 function safeName(s){ return String(s||"").replace(/[\\/:*?"<>|]/g," ").replace(/\s+/g," ").trim().slice(0,60)||"Clips"; }
+/* the top-level folders the app makes: genres now, categories in the first layout; anything else is yours */
+function appTops(){ return [...new Set(GENRES.map(g=>safeName(g[1])).concat(CATS.map(c=>safeName(c[1])),["Other"]))]; }
+function isAppFolder(path){ const top=String(path||"").split("/")[0]; return !!top&&appTops().includes(top); }
+function genrePath(g){ return `${safeName(g.genre?GENRE_NAME[g.genre]:"Other")}/${safeName(g.name)}`; }
 function canOrganise(){ return !!(NATIVE&&NP("Folder")&&savedFolders().clips); }
 /* which clips go where: only clips that came from the remembered clips folder, and not those already in their place */
 function organisePlan(onlyKnown){ const fo=savedFolders().clips; if(!fo) return []; const C=buildCollections(), root=fo.uri+"/document/", out=[];
-  S.clips.forEach((c,ci)=>{ if(!c.samples||c._dupOf||!c.doc||!c.docParent||!String(c.doc).startsWith(root)) return; const g=C.byId.get(C.byClip[ci]); if(!g||g.id.startsWith("f:")) return; // your own subfolders stay as they are
+  S.clips.forEach((c,ci)=>{ if(!c.samples||c._dupOf||!c.doc||!c.docParent||!String(c.doc).startsWith(root)) return; const g=C.byId.get(C.byClip[ci]); if(!g) return;
+    if(g.id.startsWith("f:")){ if(!isAppFolder(g.id.slice(2))) return; const path=genrePath(g); if((c.folder||"")!==path) out.push({ci,path}); return; } /* the app's own folders move to the current layout; yours stay as they are */
     if(onlyKnown&&!catOf(c)) return; // filing by itself waits until the clip has been read
     const path=fileTarget(ci,g,C); if((c.folder||"")===path) return; out.push({ci,path}); });
   return out; }
@@ -19,8 +24,10 @@ function organisePlan(onlyKnown){ const fo=savedFolders().clips; if(!fo) return 
 function fileTarget(ci,g,C){ const c=S.clips[ci], r=catOf(c), v=placeVec(c); let best=null, bs=0;
   for(const f of C.list){ if(!f.id.startsWith("f:")||!f.n) continue; if(r&&f.cat&&f.cat!==r.c) continue; const fv=collVec(f); if(!fv||!v) continue;
     let sc=dotV(fv,v); if(f.name.split(" · ")[0]===g.auto.split(" · ")[0]) sc+=0.04; if(sc>bs){ bs=sc; best=f; } }
-  if(best&&bs>=0.84) return best.id.slice(2);
-  return `${safeName(g.cat?CAT_NAME[g.cat]:"Other")}/${safeName(g.name)}`; }
+  if(best&&bs>=0.84) return isAppFolder(best.id.slice(2))?genrePath(best):best.id.slice(2);
+  return genrePath(g); }
+/* after every organising: empty folders the app made (old category folders included) are removed */
+async function tidyFolders(fo){ const FP=NP("Folder"); if(!FP||!fo||!FP.cleanEmpty) return 0; try{ const r=await FP.cleanEmpty({uri:fo.uri,names:appTops()}); if(r&&r.removed) crumb(`tidied: ${r.removed} empty folder${r.removed===1?"":"s"} removed`); return (r&&r.removed)||0; }catch(e){ crumb("tidy failed: "+(e&&e.message||e)); return 0; } }
 function autoFileOn(){ try{ return localStorage.getItem("beatsplicerAutoFile")==="1"; }catch(e){ return false; } }
 let _afT=0; function autoFileSoon(){ if(!canOrganise()||!autoFileOn()) return; clearTimeout(_afT); _afT=setTimeout(()=>{ if(!S.running&&!S._organising&&organisePlan(true).length) organiseFolder({auto:true}).catch(()=>{}); },4000); }
 let _orgArm=0;
@@ -40,10 +47,11 @@ async function organiseFolder(opts){ const auto=!!(opts&&opts.auto), FP=NP("Fold
         c.doc=r.doc; c.docParent=to; c.folder=path; delete collUser().moves[clipKey(ci)]; moved++; }
       catch(e){ failed++; if(failed<=3) crumb(`organise: couldn't move ${c.name}: ${e&&e.message||e}`); } } }
   finally{ S._organising=false; if(log.items.length){ const L=movesLog(); L.push(log); saveMovesLog(L); } saveCollUser(); buildCollections(); saveProjectSoon(); }
+  const tidied=moved?await tidyFolders(fo):0;
   crumb(`organised “${fo.name}”: ${moved} moved into ${dirs.size} folders, ${failed} failed`);
   if(moved) try{ if(!auto) localStorage.setItem("beatsplicerAutoFile","1"); }catch(e){} S._autoFileBlocked=false; // from now on new clips are filed as they arrive
   if(auto) status(moved===1?`Filed 1 new clip into its folder in “${fo.name}”.`:`Filed ${moved} new clips into their folders in “${fo.name}”.`);
-  else status(`Moved ${moved} clips into ${dirs.size} folders in “${fo.name}”.`+(failed?` Couldn’t move ${failed}.`:"")+" Put them back undoes it.",failed>0);
+  else status(`Moved ${moved} clips into ${dirs.size} folders in “${fo.name}”.`+(tidied?(tidied===1?" Removed 1 empty folder.":` Removed ${tidied} empty folders.`):"")+(failed?` Couldn’t move ${failed}.`:"")+" Put them back undoes it.",failed>0);
   renderCollSheet(); renderCollBar(); }
 async function unorganiseFolder(){ const FP=NP("Folder"), L=movesLog(), log=L[L.length-1]; if(!FP||!log||S.running||S._organising) return;
   S._organising=true; let back=0, failed=0;
@@ -51,7 +59,8 @@ async function unorganiseFolder(){ const FP=NP("Folder"), L=movesLog(), log=L[L.
       try{ const r=await FP.move({doc:it.doc,from:it.at,to:it.back}); const ci=S.clips.findIndex((c,i)=>clipKey(i)===it.key); if(ci>=0){ const c=S.clips[ci]; c.doc=r.doc; c.docParent=it.back; c.folder=it.folder; } back++; }
       catch(e){ failed++; if(failed<=3) crumb(`put back: couldn't move ${it.name}: ${e&&e.message||e}`); } } }
   finally{ S._organising=false; L.pop(); saveMovesLog(L); buildCollections(); saveProjectSoon(); }
-  status(`Put ${back} clips back where they were in “${log.folder}”.`+(failed?` Couldn’t move ${failed}.`:" The empty subfolders can be deleted."),failed>0);
+  const tidied=await tidyFolders(savedFolders().clips);
+  status(`Put ${back} clips back where they were in “${log.folder}”.`+(tidied?(tidied===1?" Removed 1 empty folder.":` Removed ${tidied} empty folders.`):"")+(failed?` Couldn’t move ${failed}.`:""),failed>0);
   renderCollSheet(); renderCollBar(); }
 function renderOrganise(){ const row=$("collOrgRow"); if(!row) return; row.hidden=!canOrganise(); if(row.hidden) return; const fo=savedFolders().clips, n=organisePlan().length, L=movesLog();
   const af=$("collAuto"); if(af){ af.checked=autoFileOn(); $("collAutoNote").hidden=!S._autoFileBlocked; }

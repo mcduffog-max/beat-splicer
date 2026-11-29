@@ -219,4 +219,50 @@ public class FolderPlugin extends Plugin {
             call.reject("Couldn't move the file: " + e.getMessage());
         }
     }
+
+    /* Removes empty folders, but only inside the named top-level folders (the ones the app makes), bottom-up. A folder
+       with anything left in it, even a hidden file, stays. */
+    @PluginMethod
+    public void cleanEmpty(PluginCall call) {
+        String uri = call.getString("uri");
+        JSArray names = call.getArray("names");
+        if (uri == null || names == null) { call.reject("no folder"); return; }
+        try {
+            java.util.Set<String> keep = new java.util.HashSet<>();
+            for (int i = 0; i < names.length(); i++) keep.add(names.getString(i));
+            Uri tree = Uri.parse(uri);
+            ContentResolver cr = getContext().getContentResolver();
+            String rootId = DocumentsContract.getTreeDocumentId(tree);
+            int[] removed = { 0 };
+            String[] cols = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE };
+            java.util.List<String> tops = new java.util.ArrayList<>();
+            try (Cursor c = cr.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, rootId), cols, null, null, null)) {
+                if (c != null) while (c.moveToNext())
+                    if (DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)) && keep.contains(c.getString(1))) tops.add(c.getString(0));
+            }
+            for (String id : tops) prune(tree, id, cr, removed, 0);
+            JSObject r = new JSObject();
+            r.put("removed", removed[0]);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Couldn't tidy the folder: " + e.getMessage());
+        }
+    }
+
+    /* true when the folder was empty and is gone */
+    private boolean prune(Uri tree, String id, ContentResolver cr, int[] removed, int depth) throws Exception {
+        if (depth > 4) return false;
+        String[] cols = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_MIME_TYPE };
+        int left = 0;
+        java.util.List<String> dirs = new java.util.ArrayList<>();
+        try (Cursor c = cr.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), cols, null, null, null)) {
+            if (c == null) return false;
+            while (c.moveToNext()) { if (DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(1))) dirs.add(c.getString(0)); else left++; }
+        }
+        for (String d : dirs) if (!prune(tree, d, cr, removed, depth + 1)) left++;
+        if (left > 0) return false;
+        boolean ok = DocumentsContract.deleteDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, id));
+        if (ok) removed[0]++;
+        return ok;
+    }
 }
