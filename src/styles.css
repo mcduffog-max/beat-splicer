@@ -631,3 +631,26 @@ body:not(.s-song) #statsBox{display:none}
 .coll-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}
 .coll-role{font-size:.78rem;opacity:.75;min-width:84px}
 .coll-meta{font-size:.8rem;opacity:.8;margin:-2px 0 6px}
+
+/* the shot card over the preview */
+.shotcard{position:absolute;left:8px;right:8px;bottom:8px;z-index:4;max-height:calc(100% - 16px);overflow:auto;background:rgba(14,16,20,.88);color:#fff;border-radius:14px;padding:10px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:14px}
+.shotcard .small{color:#c9d1dc}
+.sc-top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding-right:28px;position:relative}
+.sc-top #scClip{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-x{position:absolute;right:-4px;top:-4px;background:none;border:0;color:#fff;font-size:22px;line-height:1;padding:4px 8px;cursor:pointer}
+.sc-why{margin:4px 0 8px}
+.sc-btns,.sc-rej,.sc-ask,.sc-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sc-btns .btn{padding:5px 12px;min-height:0;font-size:14px}
+.sc-rej,.sc-alts,.sc-ask{margin-top:8px}
+.sc-ask{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.sc-ask[hidden]{display:none!important}.sc-ask span{grid-column:1/-1;font-weight:600}.sc-ask .chip{white-space:normal;text-align:left;line-height:1.2;padding:5px 9px;font-size:12.5px}
+.sc-nav{justify-content:space-between;margin-top:8px}
+.sc-nav .btn{color:#fff;padding:4px 6px}
+.sc-alts{display:flex;flex-wrap:wrap;gap:6px}
+.sc-alt{width:72px;height:44px;border-radius:7px;border:2px solid transparent;background:#333 center/cover no-repeat;cursor:pointer;padding:0}
+.sc-alt:hover,.sc-alt:focus{border-color:#fff}
+.shotcard .chip{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.08);padding:4px 10px;font-size:13px;min-height:30px;width:auto;flex:0 0 auto}
+.shotcard .btn:disabled{opacity:.4}
+.aboutbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px auto 0;max-width:640px}
+.aboutbar select{flex:0 1 auto;min-width:0}
+.aboutbar input{flex:1 1 200px;min-width:0}
+.stage:has(#shotCard:not([hidden])) .playov{display:none!important}

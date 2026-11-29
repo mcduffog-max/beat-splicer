@@ -615,6 +615,15 @@
         <canvas id="stage" width="960" height="540" hidden></canvas>
         <div class="empty" id="stageEmpty">Your video plays here once your song and clips are in.</div>
         <canvas class="buildviz" id="buildViz" hidden aria-hidden="true"></canvas>
+        <div class="shotcard" id="shotCard" hidden role="dialog" aria-label="This shot">
+          <div class="sc-top"><b id="scTitle"></b><span class="small" id="scClip" data-noi18n></span><button class="sc-x" id="scClose" type="button" aria-label="Close">×</button></div>
+          <div class="small sc-why" id="scWhy" data-noi18n></div>
+          <div class="sc-btns" id="scBtns"><button class="btn" id="scSwap" type="button">Swap</button><button class="btn" id="scMore" type="button">Choose…</button><button class="btn" id="scReject" type="button">Reject</button><button class="btn" id="scKeep" type="button" aria-pressed="false">Keep</button><button class="btn primary" id="scPlay" type="button">Play from here</button></div>
+          <div class="sc-rej" id="scRej" hidden><button class="chip" id="scRejVid" type="button">Not in this video</button><button class="chip" id="scRejNever" type="button">Never use this clip</button></div>
+          <div class="sc-alts" id="scAlts" hidden></div>
+          <div class="sc-ask" id="scAsk" hidden></div>
+          <div class="sc-nav"><button class="btn quiet" id="scPrev" type="button">‹ Previous shot</button><button class="btn quiet" id="scNext" type="button">Next shot ›</button></div>
+        </div>
         <button class="playov" id="playOv" type="button" aria-label="Play your cut" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
       </div>
       <div class="scrub" id="scrub" hidden><span id="scrT">0:00</span><input type="range" id="scrR" min="0" max="1000" value="0" aria-label="Where to play from"><span id="scrL">0:00</span></div>
@@ -626,6 +635,7 @@
       <div class="cmpbox" id="cmpBox" hidden><div class="small" id="cmpMsg"></div>
         <div class="row"><button class="btn" id="cmpA" type="button">Play A</button><button class="btn" id="cmpB" type="button">Play B</button><button class="btn primary" id="cmpPickA" type="button">A is better</button><button class="btn primary" id="cmpPickB" type="button">B is better</button><button class="btn" id="cmpSame" type="button">About the same</button></div>
         <div class="row"><button class="btn quiet" id="cmpAI" type="button">Let the AI reviewer pick</button><button class="btn" id="cmpAgain" type="button" hidden>Another pair</button><button class="btn quiet" id="cmpReset" type="button">Forget what it learned</button><button class="btn quiet" id="cmpClose" type="button">Close</button></div></div>
+      <div class="aboutbar" id="aboutBar" hidden><select id="aboutCat" aria-label="What the video is about"></select><input type="text" id="aboutText" maxlength="120" placeholder="Or say it in a few words, e.g. summer road trip with friends" aria-label="What the video is about, in your words"></div>
       <div class="titlebar" id="titleBar"><input type="text" id="quickTitle" maxlength="60" placeholder="Add a title (optional)" aria-label="Title shown at the start of the video (optional)"></div>
       <div class="statusrow"><div class="wheel" id="wheel" hidden aria-hidden="true"><svg viewBox="0 0 44 44"><circle class="trk" cx="22" cy="22" r="18"/><circle class="arc" id="wheelArc" cx="22" cy="22" r="18"/></svg><span id="wheelPct"></span></div><div class="status" id="status" role="status"></div></div>
       <details class="why" id="autoWhy" hidden><summary>What it chose, and why</summary><div id="autoOut" class="small"></div></details>

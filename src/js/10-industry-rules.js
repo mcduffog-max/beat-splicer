@@ -1,5 +1,5 @@
 /* ---------------- Industry rules: a plan shaped for each kind of export ---------------- */
-function cloneSeg(s){ return {_endInfo:s._endInfo,_rev:s._rev,_manualRev:s._manualRev,_cam:s._cam,_camA:s._camA,_endShot:s._endShot,_entry:s._entry,_refK:s._refK,_freeze:s._freeze,_chorusLead:s._chorusLead,_seenLoud:s._seenLoud,_ramp:s._ramp,_manual:s._manual,_lock:s._lock,_accent:s._accent,_amp:s._amp,_rate:s._rate,start:s.start,end:s.end,e:s.e,c:s.c,down:s.down,drop:s.drop,build:s.build,buildK:s.buildK,_beat:s._beat,clip:s.clip,src:s.src,tr:s.tr?{...s.tr}:null,_pattern:s._pattern,_take:s._take,_vocal:s._vocal,_sync:s._sync,_breath:s._breath,_motifSlot:s._motifSlot}; }
+function cloneSeg(s){ return {_pi:s._pi,_endInfo:s._endInfo,_rev:s._rev,_manualRev:s._manualRev,_cam:s._cam,_camA:s._camA,_endShot:s._endShot,_entry:s._entry,_refK:s._refK,_freeze:s._freeze,_chorusLead:s._chorusLead,_seenLoud:s._seenLoud,_ramp:s._ramp,_manual:s._manual,_lock:s._lock,_accent:s._accent,_amp:s._amp,_rate:s._rate,start:s.start,end:s.end,e:s.e,c:s.c,down:s.down,drop:s.drop,build:s.build,buildK:s.buildK,_beat:s._beat,clip:s.clip,src:s.src,tr:s.tr?{...s.tr}:null,_pattern:s._pattern,_take:s._take,_vocal:s._vocal,_sync:s._sync,_breath:s._breath,_motifSlot:s._motifSlot}; }
 function heroPick(D,needLead,ep){
   const cands=[]; const sh=[]; S.clips.forEach(c=>{ if(c.samples) c.samples.forEach(s=>{ if(s.sharp>0) sh.push(s.sharp); }); }); sh.sort((a,b)=>a-b); const shMed=sh.length?sh[sh.length>>1]:0;
   const resK=c=>{ if(!ep||!c.w||!c.h) return 0; const ar=ep.w/ep.h, cropW=Math.min(c.w,c.h*ar), up=ep.w/Math.max(1,cropW); return up<=1.6?0.3:up<=2.4?0:up<=3.2?-0.4:-1; }; // a blurry, blown-up first frame gets swiped
@@ -45,6 +45,7 @@ function sealLoop(segs){ if(!segs||segs.length<2) return; const f=segs[0], l=seg
   return ok; }
 function makeExportPlan(ep,win){
   if(!S.plan) return null; S._planGen=(S._planGen||0)+1;
+  S.plan.forEach((s,i)=>{ s._pi=i; }); // each shot of the export knows which shot of the edit it came from
   const base=S.plan.filter(s=>s.end>win[0]+0.01 && s.start<win[1]-0.01).map(cloneSeg);
   if(!base.length) return S.plan;
   if(!PRO()){ if(!ep.short) return S.plan; // industry rules off: still loop short-form cleanly, nothing else changes

@@ -88,8 +88,8 @@ function collVec(g){ if(g.vec!==null&&g.vec!==undefined) return g.vec; const vs=
 function collName(id){ const g=S._colls&&S._colls.byId.get(id); return g?g.name:""; }
 /* ---- what the song is about, in the same terms: its title, your direction note, each section's words ---- */
 async function themeVecs(){ if(!seeAvailable()||!S.clips.some(c=>c.samples&&c.samples.some(s=>s.ce))) return null;
-  const st=typeof songTitle==="function"?songTitle():"", dir=typeof noteText==="function"?noteText():"", key=[st,dir,S.lyrics?S.lyrics.lines.length:0,S.an?S.an.duration:0].join("|");
-  if(S._theme&&S._theme.key===key) return S._theme; const texts=[st,dir].filter(t=>t&&t.length>2);
+  const st=typeof songTitle==="function"?songTitle():"", dir=typeof noteText==="function"?noteText():"", ab=(S.about&&S.about.text)||"", key=[st,dir,ab,S.lyrics?S.lyrics.lines.length:0,S.an?S.an.duration:0].join("|");
+  if(S._theme&&S._theme.key===key) return S._theme; const texts=[st,dir,ab,ab].filter(t=>t&&t.length>2); // your own words about the video count twice
   const bySec=new Map(); if(S.lyrics&&S.an&&S.an.sections) S.lyrics.lines.forEach(l=>{ if(!l.text) return; const i=secIdx(l.t||l.start||0); if(!bySec.has(i)) bySec.set(i,[]); bySec.get(i).push(l.text); });
   const all=[...texts,...[...bySec.values()].flat()]; if(!all.length){ S._theme={key,v:null,sec:new Map()}; return S._theme; }
   try{ const vs=await embedTexts([...new Set(all)]), get=t=>vs[[...new Set(all)].indexOf(t)], mean=arr=>{ const a=arr.filter(Boolean); if(!a.length) return null; const m=new Float32Array(a[0].length); a.forEach(v=>{ for(let i=0;i<m.length;i++) m[i]+=v[i]; }); return unitVec(m); };
@@ -106,7 +106,7 @@ function castVideo(segs){ S._cast=null; S._castPool=null; const C=S._colls||buil
   if(!sel&&(pool.length<2||total<10)) return null; // a small library is one collection already
   const T=S._theme&&S._theme.key?S._theme:null, theme=T&&T.v, r=rng(9173+(S._castSeed||0)*131+Math.round((S.an?S.an.duration:0)*10));
   const fitOf=x=>{ let f=Math.log(1+x.cl.length)*0.6; const v=collVec(x.g); if(theme&&v) x.th=dotV(theme,v); return f; };
-  pool.forEach(x=>{ x.fit=fitOf(x); });
+  pool.forEach(x=>{ x.fit=fitOf(x); }); { const ac=S.about&&S.about.cat; if(ac) pool.forEach(x=>{ x.fit+=x.g.cat===ac?3:-0.8; }); } // the category you said the video is about
   if(theme){ const ths=pool.filter(x=>x.th!=null).map(x=>x.th), m=ths.reduce((a,b)=>a+b,0)/Math.max(1,ths.length), sd=Math.sqrt(ths.reduce((a,b)=>a+(b-m)*(b-m),0)/Math.max(1,ths.length))||0.02; pool.forEach(x=>{ if(x.th!=null) x.fit+=0.9*Math.max(-2,Math.min(3,(x.th-m)/sd)); }); }
   pool.forEach(x=>{ x.fit+=-Math.log(-Math.log(Math.max(1e-6,r())))*0.55; }); // a different, still sensible cast for each new idea
   let cast;
@@ -127,7 +127,7 @@ function castVideo(segs){ S._cast=null; S._castPool=null; const C=S._colls||buil
     let pick=null, bs=-1e9; cast.forEach(x=>{ const ei=byE.indexOf(x)/Math.max(1,byE.length-1); let v=-1.6*Math.abs(ei-q); // loud parts to lively scenes, quiet parts to calm ones
       const gm=moodOf(x.g); if(pm&&gm) v+=8*(pm.reduce((a,w,i)=>a+w*gm[i],0)-1/7); // the scene that feels like this part
       if(words){ const vv=collVec(x.g); if(vv) v+=6*dotV(words,vv); } // the scene this part's words describe
-      if(P.k==="chorus"&&x===byE[byE.length-1]) v+=0.8; if(used.has(x.g.id)) v-=0.9; if(v>bs){ bs=v; pick=x; } });
+      if(P.k==="chorus"&&x===byE[byE.length-1]) v+=0.8; if(used.has(x.g.id)) v-=0.9; if(S.about&&S.about.cat&&x.g.cat===S.about.cat) v+=used.has(x.g.id)?1.6:2.4; /* the video is about this: it leads most parts */ if(v>bs){ bs=v; pick=x; } });
     used.add(pick.g.id); P.secs.forEach(i=>bySec.set(i,pick.g.id)); });
   const set=new Set(cast.map(x=>x.g.id)), clips=new Set(cast.flatMap(x=>x.cl));
   S._cast={ids:cast.map(x=>x.g.id), set, bySec, manual:!!(sel&&sel.length)};
@@ -135,7 +135,8 @@ function castVideo(segs){ S._cast=null; S._castPool=null; const C=S._colls||buil
   return S._cast; }
 /* the cost term: this section's collection first, the rest of the cast next, everything else only when it must */
 function castCost(seg,ci){ const C=S._cast; if(!C) return 0; const id=collOf(ci); if(id==null) return 0; const prim=C.bySec.get(secIdx(seg.start));
-  if(id===prim) return -1.2; if(C.set.has(id)) return seg.drop?-0.6:-0.25; return C.manual?3:0.9; }
+  let ab=0; if(S.about&&S.about.cat&&S._colls){ const g=S._colls.byId.get(id); if(g&&g.cat===S.about.cat) ab=-0.6; } // what you said the video is about wins close calls
+  if(id===prim) return -1.2+ab; if(C.set.has(id)) return (seg.drop?-0.6:-0.25)+ab; return (C.manual?3:0.9)+ab; }
 /* neighbouring shots relate in what they show: not the same shot again, not a random leap mid-phrase */
 function meaningCost(seg,s,ctx){ const p=ctx.prevSm, pv=p&&sampleVec(p), v=sampleVec(s); if(!pv||!v) return 0; const d=dotV(pv,v);
   if(d>0.95) return 0.35; if(seg.drop||seg._newSection) return d>0.86?0.15:-0.1; return d>=0.78?-0.2:d<0.6?0.12:0; }

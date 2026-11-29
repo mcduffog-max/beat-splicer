@@ -54,7 +54,7 @@ function lineLean(text){ const T=" "+String(text||"").toLowerCase().replace(/[â€
   return {r:hits?trNorm(r):null, m:mh?trNorm(m):null}; }
 /* ---- the treatment: what each part of the song is for ---- */
 const PURPOSE={intro:["set up the world",[0.42,0.1,0.05,0.1,0.03,0.3]],verse:["tell the story",[0.14,0.38,0.08,0.18,0.14,0.08]],build:["build the tension",[0.04,0.22,0.22,0.18,0.3,0.04]],chorus:["pay it off",[0.1,0.24,0.42,0.06,0.1,0.08]],bridge:["turn somewhere new",[0.18,0.12,0.06,0.18,0.2,0.26]],climax:["the biggest moment",[0.08,0.26,0.46,0.04,0.14,0.02]],outro:["resolve and let go",[0.36,0.16,0.04,0.08,0.08,0.28]]};
-function songTreatment(){ if(!S.an) return null; const AS=S.an.sections&&S.an.sections.length?S.an.sections:null, key=[AS?AS.length:0,S.an.duration,S.lyrics?S.lyrics.lines.length:0,S._cast?S._cast.ids.join(","):"",_trVecs?1:0].join("|");
+function songTreatment(){ if(!S.an) return null; const AS=S.an.sections&&S.an.sections.length?S.an.sections:null, key=[(S.about&&S.about.text)||"",AS?AS.length:0,S.an.duration,S.lyrics?S.lyrics.lines.length:0,S._cast?S._cast.ids.join(","):"",_trVecs?1:0].join("|");
   if(S._treat&&S._treat.key===key) return S._treat;
   const secs=AS?AS.map((x,i)=>({i,t0:x.t0,t1:x.t1||(AS[i+1]?AS[i+1].t0:S.an.duration),kind:x.kind||"verse",label:x.label||x.kind,e:x.energy??0.5})):[{i:0,t0:0,t1:S.an.duration,kind:"verse",label:"song",e:0.5}];
   const lastCh=secs.filter(x=>x.kind==="chorus").pop(), es=secs.map(x=>x.e), eMax=Math.max(...es), eMin=Math.min(...es);
@@ -66,6 +66,7 @@ function songTreatment(){ if(!S.an) return null; const AS=S.an.sections&&S.an.se
       const eRel=eMax>eMin?(x.e-eMin)/(eMax-eMin):0.5;
       let mood=trNorm(MOOD_IDS.map(k=>({joyful:0.5+0.5*eRel,calm:0.9*(1-eRel),melancholy:0.35*(1-eRel),romantic:0.3,tense:0.25,epic:kind==="climax"||kind==="chorus"?0.6:0.2,energetic:1.1*eRel})[k]));
       if(lean.m) mood=trNorm(mood.map((w,i)=>w*0.4+lean.m[i]*0.6)); // what the words feel like wins over loudness
+      { const ab=S.about&&S.about.text; if(ab){ const al=lineLean(ab); if(al.m) mood=trNorm(mood.map((w,i)=>w*0.6+al.m[i]*0.4)); } } // what you said the video is about
       { const nt=typeof notePhaseAt==="function"?notePhaseAt((x.t0+x.t1)/2):null; if(nt&&nt.text){ const nl=lineLean(nt.text); if(nl.m) mood=trNorm(mood.map((w,i)=>w*0.3+nl.m[i]*0.7)); } } // your director's note has the last word on feeling
       const coll=S._cast&&S._cast.bySec?S._cast.bySec.get(x.i):null;
       return {...x, kind, purpose:P[0], want, mood, words:lines.slice(0,2).map(l=>l.text), coll}; });

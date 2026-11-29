@@ -38,7 +38,7 @@ if(!canFolder()){ $("tileFolder").hidden=true; $("tilePick").classList.remove("q
 $("makeMain").onclick=()=>{ if(S.running&&!S.running.record){ stopRun(); setTimeout(()=>$("makeNow").click(),120); } else $("makeNow").click(); };
 $("remixChip").onclick=()=>$("remix2").click(); $("cmpChip").onclick=()=>$("cmpOpen").click();
 $("playOv").onclick=e=>{ e.stopPropagation(); $("playOv").classList.remove("pulse"); if(!S.running) $("preview").click(); };
-$("stageBox").addEventListener("click",()=>{ if(S.running&&!S.running.record) $("preview").click(); }); /* tap the picture to stop */
+/* tapping the picture is handled in 49h: it stops on the shot and opens its card */
 /* sample clips and song, made for the app: abstract footage and a short track with a verse, chorus, breakdown and drop */
 const SAMPLE=["sample/sample-song.m4a","sample/sample-1-city-lights.mp4","sample/sample-2-starfield.mp4","sample/sample-3-neon-grid.mp4","sample/sample-4-aurora.mp4","sample/sample-5-rain.mp4","sample/sample-6-ink.mp4"];
 $("trySample").onclick=async()=>{ const b=$("trySample"); b.disabled=true; setText(b,"Getting the sample clips…");
