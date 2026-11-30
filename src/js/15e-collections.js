@@ -47,6 +47,7 @@ function classifyClip(c){ const V=_labVecs; if(!V) return null; const own=(c.sam
   const nL=COLL_LABELS.length, mot=(c.samples||[]).reduce((a,s)=>a+(s.mN!=null?s.mN:Math.min(1,(s.motion||0)/12)),0)/Math.max(1,(c.samples||[]).length), moving=c.kind!=="image"&&mot>=0.18;
   const P=vs.map(v=>{ const p=softmax(V.slice(0,nL).map(q=>100*dotV(q,v))); COLL_LABELS.forEach((x,i)=>{ if(ACTION_LABELS.has(x[0])&&!moving) p[i]*=0.45; }); const s=p.reduce((a,b)=>a+b,0); return p.map(x=>x/s); });
   const lab=COLL_LABELS.map((_,i)=>{ let mx=0,mean=0; P.forEach(p=>{ mx=Math.max(mx,p[i]); mean+=p[i]; }); return 0.5*mx+0.5*mean/P.length; }); // a place seen in any moment counts, not just the average
+  { const tg=typeof logOf==="function"&&logOf(c)?new Set(clipTags(c)):null; if(tg&&tg.size){ COLL_LABELS.forEach((x,i)=>{ const w=labelWords(i); if(!w.length) return; const hit=w.filter(t=>tg.has(t)).length; if(hit) lab[i]+=0.35*hit/w.length; }); } } /* what the clip's description names counts too */
   const cat={}; lab.forEach((x,i)=>{ const k=COLL_LABELS[i][2]; cat[k]=(cat[k]||0)+x; });
   const ctx=CAT_IDS.filter(k=>k!=="people"&&k!=="screens").reduce((a,k)=>Math.max(a,cat[k]||0),0); if(ctx>=0.18) cat.people=(cat.people||0)*0.55; // context outranks a face
   const best=CAT_IDS.reduce((a,k)=>(cat[k]||0)>(cat[a]||0)?k:a,CAT_IDS[0]), top=lab.map((x,i)=>[i,x]).sort((a,b)=>((COLL_LABELS[b[0]][2]===best)-(COLL_LABELS[a[0]][2]===best))||b[1]-a[1]).filter(([i])=>COLL_LABELS[i][2]===best||lab[i]>=0.12).slice(0,3).filter(x=>x[1]>=0.05).map(x=>[x[0],+x[1].toFixed(2)]);
@@ -54,13 +55,15 @@ function classifyClip(c){ const V=_labVecs; if(!V) return null; const own=(c.sam
   const m=new Float32Array(vs[0].length); vs.forEach(v=>{ for(let i=0;i<m.length;i++) m[i]+=v[i]; }); const v=unitVec(m);
   const night=softmax([100*dotV(V[nL],v),100*dotV(V[nL+1],v)])[0], indoor=softmax([100*dotV(V[nL+2],v),100*dotV(V[nL+3],v)])[0];
   const pp=P.reduce((a,p)=>a+COLL_LABELS.reduce((t,x,i)=>t+(x[2]==="people"?p[i]:0),0),0)/P.length;
-  const G=typeof clipGenre==="function"?clipGenre(vs,best):{g:null,gp:0};
+  const G=typeof clipGenre==="function"?clipGenre(vs,best,typeof logOf==="function"&&logOf(c)?new Set(clipTags(c)):null):{g:null,gp:0};
   return {c:best, p:+(cat[best]||0).toFixed(2), l:top, n:+night.toFixed(2), i:+indoor.toFixed(2), a:act&&act[1]>=0.1&&moving?act[0]:null, pe:+pp.toFixed(2), g:G.g, gp:G.gp}; }
 /* a clip in words: "Beach · dancing · people · night" */
 function clipAbout(c){ const r=catOf(c); if(!r) return ""; const parts=[]; const li=r.l&&r.l[0]?r.l[0][0]:null; if(li!=null) parts.push(t(COLL_LABELS[li][1])); else parts.push(t(CAT_NAME[r.c]));
   if(r.g&&r.gp>=0.2) parts.unshift(t(GENRE_NAME[r.g])); if(r.a!=null&&r.a!==li) parts.push(t(COLL_LABELS[r.a][1])); if(r.pe>=0.35&&r.c!=="people") parts.push(t("People")); if(r.n>=0.65) parts.push(t("Night")); return parts.join(" · "); }
+const _labWords=[]; function labelWords(i){ if(_labWords[i]) return _labWords[i]; const generic=new Set(["person","people","someone","scene","place","view","front","together","thing","group","doing"]);
+  return (_labWords[i]=(typeof capTags==="function"?capTags(COLL_LABELS[i][0]+" "+COLL_LABELS[i][1]):[]).filter(w=>!generic.has(w))); }
 function catOf(c){ if(!c) return null; if(c._catG===S._catGen&&c._cat!==undefined) return c._cat; const k=c.name+"|"+(c.file?c.file.size:0), st=catalogStore();
-  let r=null; if(_labVecs&&c.samples&&c.samples.some(s=>s.ce)){ const fresh=c._catN===c.samples.filter(s=>s.ce).length&&c._cat&&(c._cat.gp>0||!_genVecs)&&c._cat; r=fresh||classifyClip(c); if(r&&!fresh){ c._catN=c.samples.filter(s=>s.ce).length; st.k[k]=r; saveCatalogSoon(); } }
+  let r=null; if(_labVecs&&c.samples&&c.samples.some(s=>s.ce)){ const fresh=c._catN===c.samples.filter(s=>s.ce).length&&c._cat&&(c._cat.gp>0||!_genVecs)&&c._catL===!!(typeof logOf==="function"&&logOf(c))&&c._cat; r=fresh||classifyClip(c); if(r&&!fresh){ c._catN=c.samples.filter(s=>s.ce).length; c._catL=!!(typeof logOf==="function"&&logOf(c)); st.k[k]=r; saveCatalogSoon(); } }
   if(!r) r=st.k[k]||null; c._cat=r; c._catG=S._catGen; return r; }
 /* ---- collections ---- */
 function shootDay(c){ const t=c.file&&c.file.lastModified; if(!t||t<9e11) return ""; const d=new Date(t); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
@@ -82,8 +85,11 @@ function buildCollections(){ S._catGen=(S._catGen||0)+1; labelVecsSaved(); treat
   const list=[...map.values()]; list.forEach(g=>{ g.genre=g.gens?Object.keys(g.gens).sort((a,b)=>g.gens[b]-g.gens[a])[0]:null; g.n=g.clips.length; g.mot=g.n?g.mot/g.n:0; g.cat=Object.keys(g.cats).sort((a,b)=>g.cats[b]-g.cats[a])[0]||(/^a:([^:]+)/.exec(g.id)||[])[1]||null; if(g.cat==="any") g.cat=null;
     const li=Object.keys(g.labs).sort((a,b)=>g.labs[b]-g.labs[a])[0], day=/^a:[^:]*:(.+)$/.exec(g.id);
     g.auto=g.id.startsWith("a:")?((li!=null?COLL_LABELS[li][1]:g.cat?CAT_NAME[g.cat]:"Clips")+(day&&day[1]?" · "+dayLabel(day[1]):"")):g.id.startsWith("f:")?g.id.slice(2).split("/").filter(Boolean).pop():(U.made.find(x=>x.id===g.id)||{}).name||"Collection";
+    if(g.id.startsWith("a:")){ const cn=typeof captionName==="function"?captionName(g):null; if(cn) g.auto=cn; } /* the clips' own descriptions name it */
     g.name=U.names[g.id]||g.auto; g.own=g.id.startsWith("u:")||g.id.startsWith("f:")||!!U.names[g.id]; });
   list.forEach(g=>{ if(!g.genre&&g.cat) g.genre=CAT_GENRE[g.cat]||null; }); list.sort((a,b)=>(GENRE_IDS.indexOf(a.genre)+1||99)-(GENRE_IDS.indexOf(b.genre)+1||99)||(CAT_IDS.indexOf(a.cat)+1||99)-(CAT_IDS.indexOf(b.cat)+1||99)||b.n-a.n||a.name.localeCompare(b.name));
+  { const seen=new Map(); list.forEach(g=>{ if(!g.n) return; const k=g.name.toLowerCase(), m=(seen.get(k)||0)+1; seen.set(k,m); if(m>1&&!U.names[g.id]){ const x=typeof distinctTag==="function"?distinctTag(g,k):null; const nm=x?g.name.replace(/^([^·]+?)(\s·|$)/,(a,b,c)=>b+", "+x+c):null;
+      g.auto=g.name=nm&&!seen.has(nm.toLowerCase())?nm:`${g.name} ${m}`; seen.set(g.name.toLowerCase(),1); } }); } /* two collections never share a name: the second gets the word that sets it apart */
   S._colls={list, byId:new Map(list.map(g=>[g.id,g])), byClip}; return S._colls; }
 function collVec(g){ if(g.vec!==null&&g.vec!==undefined) return g.vec; const vs=g.clips.map(ci=>placeVec(S.clips[ci])).filter(Boolean); if(!vs.length) return (g.vec=false); const m=new Float32Array(vs[0].length); vs.forEach(v=>{ for(let i=0;i<m.length;i++) m[i]+=v[i]; }); return (g.vec=unitVec(m)); }
 function collName(id){ const g=S._colls&&S._colls.byId.get(id); return g?g.name:""; }
@@ -151,6 +157,7 @@ function renderCollBar(){ const box=$("collBar"); if(!box) return; const C=S._co
     b.onclick=()=>{ S.collSel=S.collSel||new Set(); S.collSel.has(g.id)?S.collSel.delete(g.id):S.collSel.add(g.id); collChanged(); }; box.appendChild(b); });
   if(C.list.filter(g=>g.n).length>12){ const m=document.createElement("button"); m.type="button"; m.className="chip"; m.textContent=S._collAll?"Fewer":`Show all ${C.list.filter(g=>g.n).length}`; m.onclick=()=>{ S._collAll=!S._collAll; renderCollBar(); }; box.appendChild(m); }
   if(S.collSel&&S.collSel.size){ const cl=document.createElement("button"); cl.type="button"; cl.className="chip"; cl.textContent="Let the app choose"; cl.onclick=()=>{ S.collSel.clear(); collChanged(); }; box.appendChild(cl); }
+  { const rv=document.createElement("button"); rv.type="button"; rv.className="chip"; const left=reviewQueue().length; rv.textContent=left?`Review (${left})`:"Review"; rv.onclick=openReview; box.appendChild(rv); }
   const org=document.createElement("button"); org.type="button"; org.className="chip"; org.textContent="Organise…"; org.onclick=openCollections; box.appendChild(org);
   const info=$("collInfo"); if(info){ info.hidden=!cast; if(cast){ info.innerHTML=""; const a=document.createElement("span"); a.textContent=cast.manual?"Drawing from:":"This video draws from:"; const b=document.createElement("b"); b.setAttribute("data-noi18n",""); b.textContent=" "+cast.ids.map(id=>t(collName(id))).join(", "); info.append(a,b); } } }
 function collChanged(){ saveProjectSoon(); _rcT=0; if(!S.running&&S.an) buildPlan(); else renderCollBar(); }
@@ -183,6 +190,7 @@ function renderCollSheet(){ const box=$("collBody"); if(!box) return; const C=bu
       const p=document.createElement("p"); p.className="small"; p.textContent="The same footage as a clip already in. They're left out of edits and folders."; box.appendChild(p);
       const strip=document.createElement("div"); strip.className="coll-strip"; D.slice(0,24).forEach(({c})=>{ const im=document.createElement("span"); im.className="coll-th"; im.title=c.name; if(c.thumb) im.style.backgroundImage=`url(${c.thumb})`; strip.appendChild(im); });
       if(D.some(x=>!x.c._dupUse)){ const b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent="Use them anyway"; b.onclick=useDuplicates; strip.appendChild(b); } box.appendChild(strip); } }
+  $("collAI").hidden=!(typeof aiProvider==="function"&&aiProvider());
   renderCollMove(); try{ renderOrganise(); }catch(e){} }
 function renderCollMove(){ const bar=$("collMove"); if(!bar) return; const n=(S._collPick||new Set()).size; bar.hidden=!n; if(!n) return; const C=S._colls;
   $("collMoveN").textContent=`${n} clip${n===1?"":"s"} selected`; const sel=$("collTo"); sel.innerHTML="";

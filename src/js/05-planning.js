@@ -146,7 +146,7 @@ function chooseClip(seg, ctx, exclude){
     if(!clip.samples || clip.off || ci===exclude || isExcluded(ci)) return;
     if(pool&&!pool.has(ci)) return; // the video's cast: judged properly, the rest of the library left out
     const ck=clipKey(ci), shown=clip.kind!=="image"?shownSpans(ci):null, used=ctx.usage.get(ci)||[];
-    if(S._banned&&S._banned.size&&S._banned.has(ck)) return; const fbc=fbCost(ci,seg); // clips you never want, and ones you've turned down
+    if(S._banned&&S._banned.size&&S._banned.has(ck)) return; const fbc=fbCost(ci,seg)+selectCost(clip); // clips you never want, and ones you've turned down
     jit.set(ci,ctx.rand()); // one random draw per clip, so long clips with many start points don't win more often
     const fm=famOf(ci), cnt=Math.max((ctx.count&&ctx.count.get(ci))||0,(ctx.famCount&&ctx.famCount.get(fm))||0), la=Math.max((ctx.lastAt&&ctx.lastAt.get(ci))??-1e9,(ctx.famLast&&ctx.famLast.get(fm))??-1e9);
     let share=ctx.short ? 0.9*cnt : shareK*Math.max(0,cnt+1-fair); // short-form: a fresh clip for every shot while there are fresh ones to use

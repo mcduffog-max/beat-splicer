@@ -30,7 +30,7 @@ const dotV=(a,b)=>{ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*b[i]; return s;
 /* the moments read for a clip: spread over the whole clip, more for long clips (5 to 8) */
 const SEE_V=2;
 function seePicks(c){ const sm=c.samples||[]; if(c.kind==="image") return sm.slice(0,1); const n=Math.max(5,Math.min(8,Math.round((c.dur||0)/6))); if(sm.length<=n) return sm; return [...Array(n).keys()].map(k=>sm[Math.round(k*(sm.length-1)/(n-1))]); }
-async function seeAll(auto){ if(!seeAvailable()||S._seeBusy) return; if(auto&&S._seeFailAt&&Date.now()-S._seeFailAt<10*60e3) return; /* started by itself: a failed download waits ten minutes before trying again */ const todo=S.clips.filter(c=>c.samples&&(c.file||c.img)&&(c.samples.some(s=>!s.ce)||seePicks(c).some(s=>s.cev!==SEE_V))); if(!todo.length){ seeReady(); return; } S._seeBusy=true; renderSee();
+async function seeAll(auto){ if(!seeAvailable()||S._seeBusy) return; if(auto&&S._seeFailAt&&Date.now()-S._seeFailAt<10*60e3) return; /* started by itself: a failed download waits ten minutes before trying again */ const todo=S.clips.filter(c=>c.samples&&(c.file||c.img)&&(c.samples.some(s=>!s.ce)||seePicks(c).some(s=>s.cev!==SEE_V))); if(!todo.length){ seeReady(); logSoon(); return; } S._seeBusy=true; renderSee();
   try{ await heavy("Learning what's in your clips",async()=>{
       if(!auto) status("Downloading the picture-and-word model (about 150 MB, once)…"); await seeModel((f,q)=>status(`Downloading the picture-and-word model: ${Math.round(q*100)}%…`));
       const v=analysisPlayer(), cv=document.createElement("canvas"); cv.width=224; cv.height=224; const g=cv.getContext("2d",{willReadFrequently:true});
@@ -53,7 +53,7 @@ async function seeAll(auto){ if(!seeAvailable()||S._seeBusy) return; if(auto&&S.
           if(n%3===0||n===todo.length-1) status(pass===0?`Cataloguing your clips: ${n+1} of ${todo.length}. You can keep working.`:`Learning what's in your clips: ${n+1} of ${todo.length}. You can keep working.`);
           if(n%25===24){ saveProjectSoon(); try{ buildCollections(); renderCollBar(); }catch(e){} } }
         try{ buildCollections(); renderCollBar(); autoFileSoon(); }catch(e){} if(pass===0&&!S.running&&S.an) buildPlan(); }
-      await seeShotLanguage(); S._placeKey=null; seeReady(); saveProjectSoon(); status("Done: your clips are catalogued into collections, and lyrics find shots that show what's sung."); themeSoon(); if(!S.running) buildPlan(); }); }
+      await seeShotLanguage(); S._placeKey=null; seeReady(); saveProjectSoon(); status("Done: your clips are catalogued into collections, and lyrics find shots that show what's sung."); themeSoon(); logSoon(); if(!S.running) buildPlan(); }); }
   catch(e){ S._seeFailAt=Date.now(); if(auto) crumb("picture model unavailable: "+String(e&&e.message||e).slice(0,80)); else status("Couldn't load the picture-and-word model: "+(e&&e.message||e),true); } // by itself: no alarm (no signal, say); it tries again later
   finally{ S._seeBusy=false; renderSee(); } }
 function seeCount(){ let n=0,t=0; S.clips.forEach(c=>(c.samples||[]).forEach(s=>{ t++; if(s.ce&&s.cev===SEE_V) n++; })); return [n,t]; }
@@ -66,7 +66,7 @@ async function seeReady(){ S._seeLines=null; themeSoon(); if(!labelVecsSaved()||
 function seeCost(seg,s,ci){ const M=S._seeLines; if(!M||!S.lyrics) return 0; const ln=lyricAt(seg.start+Math.min(0.4,(seg.end-seg.start)/2)); if(!ln) return 0; const L=M.get(ln.text), v=sampleVec(s); if(!L||!v) return 0;
   const z=(dotV(L.q,v)-L.m)/L.sd; return -0.45*Math.max(0,Math.min(3,z-0.5)); }
 /* search: type what you're after, see the clips that show it */
-async function seeSearch(q){ q=String(q||"").trim(); if(!q) return []; const [qv]=await embedTexts([q]); const hits=[];
+async function seeSearch(q){ q=String(q||"").trim(); if(!q) return []; const ch=typeof captionHits==="function"?captionHits(q):[]; let qv=null; try{ [qv]=await embedTexts([q]); }catch(e){} const hits=ch.slice(); if(!qv){ const seen=new Set(), out=[]; for(const h of hits){ if(!seen.has(h.ci)){ seen.add(h.ci); out.push(h); } } return out.slice(0,12); }
   S.clips.forEach((c,ci)=>(c.samples||[]).forEach(s=>{ const v=sampleVec(s); if(v) hits.push({ci,t:s.t,d:dotV(qv,v)}); }));
   hits.sort((a,b)=>b.d-a.d); const seen=new Set(), out=[]; for(const h of hits){ if(seen.has(h.ci)) continue; seen.add(h.ci); out.push(h); if(out.length>=12) break; } return out; }
 $("seeBtn").onclick=()=>seeAll();

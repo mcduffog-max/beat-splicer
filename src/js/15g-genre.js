@@ -35,7 +35,9 @@ async function genreVecs(){ if(genreVecsSaved()) return _genVecs; if(_genLoading
 /* a clip's genre from its own readings: each genre scores its best prompt, every moment votes */
 function clipGenre(vs,cat){ const V=_genVecs; if(!V||!vs.length) return {g:CAT_GENRE[cat]||"family",gp:0};
   const tot=new Array(GENRES.length).fill(0); vs.forEach(v=>{ let k=0; const sc=GENRES.map(G=>{ let b=-1; G[2].forEach(()=>{ b=Math.max(b,dotV(V[k++],v)); }); return 100*b; }); softmax(sc).forEach((p,i)=>tot[i]+=p); });
-  const p=tot.map(x=>x/vs.length), i=p.indexOf(Math.max(...p)); return {g:GENRE_IDS[i],gp:+p[i].toFixed(2)}; }
+  const p=tot.map(x=>x/vs.length);
+  if(arguments[2]){ const tg=arguments[2]; GENRES.forEach((G,i)=>{ const w=[...new Set(capTags(G[2].join(" ")+" "+G[1]))].filter(x=>!["scene","someone","people","together"].includes(x)); const hit=w.filter(x=>tg.has(x)).length; if(hit) p[i]+=0.3*Math.min(1,hit/2); }); } /* words in the description: "concert", "spaceship", "cowboy"… */
+  const i=p.indexOf(Math.max(...p)); return {g:GENRE_IDS[i],gp:+Math.min(1,p[i]).toFixed(2)}; }
 function genreOfClip(c){ const r=typeof catOf==="function"?catOf(c):null; return r?(r.g||CAT_GENRE[r.c]||"family"):null; }
 /* ---- the song ---- */
 const SONG_GENRES=[["edm","Electronic / dance"],["rock","Rock / metal"],["pop","Pop"],["hiphop","Hip hop / rap"],["country","Country / folk"],["rnb","R&B / soul"],["cinematic","Cinematic / classical"],["jazz","Jazz / blues"],["latin","Latin / reggae"],["chill","Chill / ambient"]];

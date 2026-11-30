@@ -39,7 +39,9 @@ function renderShotCard(){ const P=SC.P, k=SC.k, e=P&&P[k], s=S.plan&&S.plan[SC.
   $("scTitle").textContent=`Shot ${k+1} of ${P.length}`; $("scClip").textContent=(c?(typeof clipAbout==="function"&&clipAbout(c)?clipAbout(c)+" · ":"")+c.name:"");
   const loop=!!e._loop; SC.loop=loop;
   $("scWhy").textContent=loop?t("This last shot runs back into the opening, so it always matches the first shot. Change the first shot to change it."):(s._manual?t("Your choice."):(s.clip===e.clip&&s.why&&s.why.length?s.why.slice(0,2).map(r=>t(r.t)).join(" · "):""));
-  ["scSwap","scMore","scReject","scKeep"].forEach(id=>$(id).disabled=loop);
+  ["scSwap","scMore","scReject","scKeep","scStar"].forEach(id=>$(id).disabled=loop);
+  { const cap=c?clipCaption(c):""; $("scCap").textContent=cap?"“"+cap.slice(0,160)+(cap.length>160?"…":"")+"”":""; $("scCap").hidden=!cap; }
+  if(c){ const st=starsOf(c); $("scStar").textContent=c.starsU===3?"★ Starred":"☆ Star"; $("scStar").setAttribute("aria-pressed",String(c.starsU===3)); $("scStar").title=c.starsU?"":`${"★".repeat(st)}${"☆".repeat(3-st)}`; }
   $("scKeep").textContent=s._lock?"Kept":"Keep"; $("scKeep").setAttribute("aria-pressed",String(!!s._lock)); $("scPrev").disabled=k<=0; $("scNext").disabled=k>=P.length-1; }
 function closeShotCard(){ $("shotCard").hidden=true; SC.i=null; SC.P=null; }
 function shotStep(d){ if(!SC.P) return; const k=SC.k+d; if(k<0||k>=SC.P.length) return; openStageShot(k); }
@@ -70,7 +72,7 @@ $("stageBox").addEventListener("click",e=>{ if(e.target.closest&&e.target.closes
   if(S.running&&!S.running.record){ stopRun(); setTimeout(()=>openStageShot(stageShotAt(S._pvStop)),250); return; }
   if(S.running) return; if($("shotCard").hidden) openStageShot(stageShotAt(S._pvStop)); else closeShotCard(); },true);
 $("shotCard").addEventListener("click",e=>e.stopPropagation());
-$("scClose").onclick=closeShotCard; $("scSwap").onclick=swapStage; $("scMore").onclick=chooseStage; $("scKeep").onclick=keepStage; $("scPlay").onclick=playStage;
+$("scClose").onclick=closeShotCard; $("scStar").onclick=()=>{ const e=SC.P&&SC.P[SC.k], c=e&&S.clips[e.clip]; if(!c) return; c.starsU=c.starsU===3?0:3; S._userStarsN=null; saveProjectSoon(); renderShotCard(); status(c.starsU?`${c.name} is a select: the edit uses it first.`:`${c.name} is no longer starred.`); }; $("scSwap").onclick=swapStage; $("scMore").onclick=chooseStage; $("scKeep").onclick=keepStage; $("scPlay").onclick=playStage;
 $("scReject").onclick=()=>{ const r=$("scRej"); r.hidden=!r.hidden; $("scAlts").hidden=true; $("scAsk").hidden=true; };
 $("scRejVid").onclick=()=>rejectStage(false); $("scRejNever").onclick=()=>rejectStage(true);
 $("scPrev").onclick=()=>shotStep(-1); $("scNext").onclick=()=>shotStep(1);
