@@ -686,3 +686,13 @@ body:not(.s-song) #statsBox{display:none}
 body.simple #moods,body.simple #remixChip,body.simple #cmpChip,body.simple #autoBtn,body.simple #newDir,body.simple #aboutBar,body.simple #autoWhy,body.simple #statsBox,body.simple #cmpBox,
 body.simple #redoBtn,body.simple .tlzoom,body.simple #tlHint,body.simple .tl-wrap,body.simple #shotPanel{display:none!important}
 body.simple .tlbar{justify-content:flex-start;margin-top:6px}
+/* background work: a slim bar under the video with % and time left */
+.bgprog{margin:8px 0 2px;padding:7px 10px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.bgp-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
+.bgp-top .small{color:var(--muted);white-space:nowrap}
+.bgp-bar{height:4px;margin-top:6px;border-radius:2px;background:var(--line);overflow:hidden}
+.bgp-bar i{display:block;height:100%;width:0;background:var(--beat);transition:width .4s ease}
+@media (prefers-reduced-motion:reduce){.bgp-bar i{transition:none}}
+.bgp-top b{font-variant-numeric:tabular-nums;font-weight:600}
+.bgp-eta{color:var(--muted);margin-top:4px;min-height:1em}
+.bgp-eta:empty{display:none}

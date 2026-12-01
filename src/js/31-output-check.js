@@ -63,6 +63,12 @@ async function verifyExportInner(r,v){
     checked++; if(de<=dmin*0.85 || de<18) good++; else bad.push(mid);
   }
   out.shots=[good,checked];
+  /* black shots: every shot (not just the sample), twice, against how bright its footage is */
+  const blk=[]; for(const x of shots){ const c=S.clips[x.s.clip]; if(!c||c.kind==="image") continue; let ex=null, bd=1e9; for(const sm of c.samples||[]){ const d=Math.abs(sm.t-((x.s.src||0)+0.3)); if(d<bd){ bd=d; ex=sm.bright; } } if(ex==null||ex<30) continue;
+    let dark=0; for(const f of [0.3,0.75]){ const tt=x.a+(x.b-x.a)*f; v.currentTime=Math.min(D-0.05,tt); await new Promise(res=>{ v.onseeked=res; setTimeout(res,2500); }); const a=grab(); let L=0; for(let i=0;i<a.length;i+=4) L+=a[i]*0.3+a[i+1]*0.59+a[i+2]*0.11; const Lm=L/(a.length/4); if(Lm<22&&Lm<ex*0.25) dark++; } /* video black can read as 16, not 0 */
+    if(dark) blk.push({i:x.i,at:+x.a.toFixed(1),clip:c.name}); }
+  out.black=blk;
+  if(blk.length){ out.ok=false; const wh=blk.slice(0,3).map(b=>`${b.at} s, ${b.clip}`).join("; "); out.notes.push(blk.length===1?`1 shot came out black (${wh}). Swap it in the preview, or make it again.`:`${blk.length} shots came out black (${wh}). Swap them in the preview, or make it again.`); }
   if(checked && good<checked){ out.ok=good/checked>=0.9 && out.ok; out.notes.push(`${checked-good} of ${checked} sampled shots didn’t show the planned footage (around ${bad.slice(0,3).map(t=>t.toFixed(1)+" s").join(", ")}). This happens when a clip can’t load in time on a busy computer. Close other tabs and make it again.`); }
 
   return out;
@@ -161,6 +167,11 @@ async function makeVideosInner(skipGate){
     for(const r of S.results) recordUsage(r.plan); recordMade(S.results); // counts as a previous video from the next Remix or Do everything on
     try{ logRecipes(S.results); }catch(e){}
     for(const r of S.results){ try{ r.check=await verifyExport(r); }catch(e){ r.check={ok:null,notes:["Couldn’t check this file."]}; } await new Promise(res=>setTimeout(res,50)); }
+    { const blk=S.results.flatMap(r=>(r.check&&r.check.black)||[]); if(blk.length&&!S._blackRetry&&!skipGate?.noRetry){ /* this phone's decoder showed black: make it once more, decoding those clips (and then all) the safe way */
+        crumb(`export: ${blk.length} black shot(s), remaking with the safe decoder`); exportLog({stage:"black",shots:blk.slice(0,5)});
+        S._swClips=S._swClips||new Set(); blk.forEach(b=>{ const c=S.clips.find(x=>x.name===b.clip); if(c){ S._swClips.add(c); c._fixLvl=Math.max(c._fixLvl||0,1); } });
+        status(blk.length===1?"A shot came out black on this phone. Making it again with the safe decoder…":`${blk.length} shots came out black on this phone. Making it again with the safe decoder…`); S._blackRetry=true; const was=S._safeExport; S._safeExport=true;
+        try{ releaseResults(); S.results=[]; return await makeVideosInner(true); } finally{ S._blackRetry=false; S._safeExport=was; } } }
     S.clipAudio={}; // release decoded clip sound
     renderResults(); }
   if(S.results.length) saveTitleHistory(S.results.flatMap(r=>{ const T=titleFor(r.ep); return [T.hook,T.title].filter(Boolean).map(t=>({t,date:today()})); }));

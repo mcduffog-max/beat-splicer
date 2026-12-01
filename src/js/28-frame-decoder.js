@@ -93,7 +93,9 @@ class ElemSlot{
     if(!this.v){ this.v=document.createElement("video"); this.v.muted=true; this.v.playsInline=true; this.v.preload="auto"; this.v.style.cssText="position:absolute;right:4px;bottom:4px;width:64px;height:36px;pointer-events:none;z-index:0"; $("stageBox").appendChild(this.v); }
     this.v.src=clip.url; this.clip=clip;
     try{ await waitEvent(this.v,"loadeddata",15000); }catch(e){ this.v.removeAttribute("src"); this.v.load(); this.clip=null; throw e; } }
-  async frameAt(t){ const v=this.v; if(Math.abs(v.currentTime-t)>0.01){ await seekTo(v,t+0.008,2500); if(Math.abs(v.currentTime-t)>0.1) await seekTo(v,t+0.008,2500); } return v; } // phones can take a while to seek: wait, and try once more, rather than repeat the last frame
+  async frameAt(t){ const v=this.v; if(Math.abs(v.currentTime-t)>0.01){ const shown=this.presented(); await seekTo(v,t+0.008,2500); if(Math.abs(v.currentTime-t)>0.1) await seekTo(v,t+0.008,2500); await shown; } return v; }
+  /* Android draws a paused player as black until it has actually put the new frame on screen: wait for that (briefly) */
+  presented(){ const v=this.v; return new Promise(r=>{ if(typeof v.requestVideoFrameCallback!=="function") return r(); let done=false; v.requestVideoFrameCallback(()=>{ if(!done){ done=true; r(); } }); setTimeout(()=>{ if(!done){ done=true; r(); } },350); }); } // phones can take a while to seek: wait, and try once more, rather than repeat the last frame
   close(){ if(this.v){ this.v.pause(); this.v.removeAttribute("src"); this.v.load(); this.v.remove(); this.v=null; } this.clip=null; }
 }
 let _wake=null;
@@ -112,7 +114,7 @@ async function runPassDecode(outs,win,plan,eng){
   const elFor=[]; S.elFor=elFor; const stage=$("stage"), sg=stage.getContext("2d");
   const slots=[[new DecodeSlot(),new ElemSlot()],[new DecodeSlot(),new ElemSlot()]]; // two of each for the whole export: memory stays flat
   const segAt=t=>{ let i=plan.findIndex(s=>t>=s.start-1e-6 && t<s.end); return i<0?plan.length-1:i; };
-  const srcT=(i,tk)=>{ const s=plan[i]; return Math.max(0,Math.min(S.clips[s.clip].dur-0.04,srcTimeAt(s,tk,F))); };
+  const srcT=(i,tk)=>{ const s=plan[i]; return Math.max(0,Math.min(S.clips[s.clip].dur-CLIP_TAIL,srcTimeAt(s,tk,F))); }; /* never ask for a clip's last frames: see CLIP_TAIL */
   const src=async(i)=>{ const clip=S.clips[plan[i].clip], [dec,el]=slots[i%2];
     if(typeof VideoDecoder!=="undefined" && S.decIdx.get(clip)!==null && !(S._noDecode&&S._noDecode.has(clip))){ try{ await dec.load(clip); return dec; }catch(e){ S._decodeFallback=S._decodeFallback||[]; S._decodeFallback.push(clip.name+": "+(e.message||e)); } }
     dec.close(); // phones have only a few hardware decoders: free this slot's before the backup player asks for one
@@ -147,7 +149,7 @@ async function runPassDecode(outs,win,plan,eng){
       const grab=async j=>{ for(let attempt=0;attempt<4;attempt++){
           try{ if(isImgSeg(j)) return null; const sl=await src(j), sj=plan[j], f=sj._rev&&sl.frameAtRev?await sl.frameAtRev(srcT(j,tk)):await sl.frameAt(srcT(j,tk));
             sj._chkN=(sj._chkN||0)+1;
-            if(f&&(sj._chkN===1||sj._chkN%24===0)){ const exp=expectB(S.clips[sj.clip],srcT(j,tk)); if(exp!=null&&exp>=30){ const lum=lumaOf(f); if(lum>=0&&lum<5&&fixClip(j,`black picture in shot ${j+1}`)){ sj._chkN=0; continue; } } }
+            if(f&&(sj._chkN===1||sj._chkN%6===0)){ const exp=expectB(S.clips[sj.clip],srcT(j,tk)); if(exp!=null&&exp>=30){ const lum=lumaOf(f); if(lum>=0&&lum<5&&fixClip(j,`black picture in shot ${j+1}`)){ sj._chkN=0; continue; } } }
             return f; }
           catch(e){ if(String(e&&e.message).includes("stalled") && !(S._noDecode&&S._noDecode.has(S.clips[plan[j].clip]))){ S._noDecode=S._noDecode||new Set(); S._noDecode.add(S.clips[plan[j].clip]); slots[j%2][0].close(); continue; }
             if(!swapClip(j)) throw e; } } // this clip won't play on this device: its shots switch to another clip and the export carries on
@@ -340,6 +342,9 @@ function moveOf(seg,t,W,H,bi){
 /* Speed ramp: the shot plays at about half speed, then accelerates to roughly double into the cut (a "velocity edit").
    Source time follows the integral of that speed curve, so every frame lands exactly where the ramp puts it. */
 const RAMP_SPAN=0.7125;
+/* phone hardware decoders hold a clip's last few frames back until they're flushed, and that flush is where they stall
+   (then the backup player steps in, and on Android a paused player can draw black): shots stay clear of the last 0.25 s */
+const CLIP_TAIL=0.25;
 function rampG(u){ u=Math.max(0,Math.min(1,u)); const x=u>0.55?(u-0.55)/0.45:0; return 0.45*u+0.2625*x*x*x; }
 function srcTimeAt(s,t,F){ const D=Math.max(0.05,s.end-s.start); if(s._freeze) t=Math.min(t,s.end-s._freeze);
   if(s._rev){ const r=rateFor(s,F); return s.src+D*r-Math.max(0,Math.min(D,t-s.start))*r; } /* played backwards: from the end of its span to the start */ if(s._ramp) return s.src+D*rampG((t-s.start)/D); return s.src+(t-s.start)*rateFor(s,F); }

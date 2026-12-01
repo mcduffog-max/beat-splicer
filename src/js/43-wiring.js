@@ -128,7 +128,7 @@ sampleP.then(s=>{ if(!s){ $("rvClaude").checked=false; $("rvClaude").disabled=tr
 /* progress wheel: follows the progress bar's value and visibility */
 (function(){ const pr=$("prog"), wh=$("wheel"), arc=$("wheelArc"), pct=$("wheelPct"); if(!pr||!wh) return; const C=2*Math.PI*18;
   const working=()=>!pr.hidden||_heavyN>0||!!S._auto||_aiN>0||!!(S.running&&S.running.record);
-  const sync=()=>{ const on=working(); wh.hidden=!on; wh.title=on?"Working…":""; const v=+pr.value||0, m=+pr.max||1, f=Math.max(0,Math.min(1,v/m)); const busy=on&&(pr.hidden||f<=0.001);
+  const sync=()=>{ const on=working(); wh.hidden=!on; wh.title=on?"Working…":""; const bf=pr.hidden&&typeof bgFrac==="function"?bgFrac():null; const v=bf!=null?bf:+pr.value||0, m=bf!=null?1:+pr.max||1, f=Math.max(0,Math.min(1,v/m)); const busy=on&&((pr.hidden&&bf==null)||f<=0.001);
     wh.classList.toggle("spin",busy); if(!busy) arc.style.strokeDashoffset=String(C*(1-f)); pct.textContent=busy?"":Math.round(f*100)+"%"; };
   const d=Object.getOwnPropertyDescriptor(HTMLProgressElement.prototype,"value"); // value changes don't always show as attribute changes, so watch the property too
   Object.defineProperty(pr,"value",{get(){ return d.get.call(this); },set(x){ if(!isFinite(+x)) return; d.set.call(this,+x); sync(); },configurable:true});

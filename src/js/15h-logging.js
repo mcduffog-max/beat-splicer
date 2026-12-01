@@ -64,7 +64,7 @@ function logAvailable(){ return seeAvailable()&&(typeof Promise!=="undefined"); 
 async function logAll(auto){ if(!logAvailable()||S._logBusy) return; if(auto&&S._logFailAt&&Date.now()-S._logFailAt<30*60e3) return;
   const todo=S.clips.filter(c=>c.samples&&!c._dupOf&&(c.file||c.img)&&!logOf(c)); if(!todo.length) return; S._logBusy=true;
   try{ await heavy("Describing your clips",async()=>{
-      if(!window.BS_CAP_MOCK){ if(!auto) status("Downloading the describing model (about 250 MB, once)…"); await capModel(q=>status(`Downloading the describing model: ${Math.round(q*100)}%…`)); }
+      if(!window.BS_CAP_MOCK){ if(!auto) status("Downloading the describing model (about 250 MB, once)…"); await capModel(q=>{ status(`Downloading the describing model: ${Math.round(q*100)}%…`); bgProgress("log","Downloading the describing model",Math.round(q*1000),1000); }); }
       const v=analysisPlayer(), cv=document.createElement("canvas"), g=cv.getContext("2d");
       const grab=async src=>{ const w=src.videoWidth||src.naturalWidth, h=src.videoHeight||src.naturalHeight, k=Math.min(1,512/Math.max(w,h)); cv.width=Math.round(w*k); cv.height=Math.round(h*k); g.drawImage(src,0,0,cv.width,cv.height); return cv; };
       for(let n=0;n<todo.length;n++){ while(S.running) await new Promise(r=>setTimeout(r,2000)); const c=todo[n]; if(!S.clips.includes(c)) continue;
@@ -73,23 +73,23 @@ async function logAll(auto){ if(!logAvailable()||S._logBusy) return; if(auto&&S.
           else { const url=URL.createObjectURL(c.file); try{ v.src=url; await waitEvent(v,"loadeddata",15000); for(const t of ts){ await seekTo(v,Math.min(c.dur-0.05,t)); caps.push({t:+t.toFixed(2),cap:await captionCanvas(await grab(v),c)}); } } finally{ v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); } } }
         catch(e){ if(!caps.length){ if(n===0) throw e; continue; } }
         const log={v:LOG_V, caps:caps.filter(x=>x.cap), src:window.BS_CAP_MOCK?"test":"device"}; log.tags=capTags(log.caps.map(x=>x.cap).join(" ")); setLog(c,log);
-        if(n%3===0||n===todo.length-1) status(`Describing your clips: ${n+1} of ${todo.length}. You can keep working.`);
+        bgProgress("log","Describing your clips",n+1,todo.length); if(n%3===0||n===todo.length-1) status(`Describing your clips: ${n+1} of ${todo.length}. You can keep working.`);
         if(n%10===9){ S._colls=null; try{ buildCollections(); renderCollBar(); }catch(e){} saveProjectSoon(); } }
       S._colls=null; buildCollections(); renderCollBar(); saveProjectSoon(); status("Every clip is described: search them by what they show, and review your collections in Organise."); if(!S.running&&S.an) bgRebuild(); }); }
   catch(e){ S._logFailAt=Date.now(); if(auto) crumb("describing model unavailable: "+String(e&&e.message||e).slice(0,80)); else status("Couldn't load the describing model: "+(e&&e.message||e),true); }
-  finally{ S._logBusy=false; } }
+  finally{ S._logBusy=false; bgProgress("log",null); } }
 /* with your AI service: contact sheets of 12 frames, one request per sheet (faster and richer; uses your account) */
 async function logWithAI(){ const id=typeof aiProvider==="function"?aiProvider():null; if(!id){ status("Add an AI key first: tap All settings, then Where it’s going › Connect ChatGPT, Gemini or Grok.",true); return; }
   const todo=S.clips.filter(c=>c.samples&&!c._dupOf&&(c.file||c.img)&&!(logOf(c)&&logOf(c).src==="ai")); if(!todo.length){ status("Every clip is already described by your AI."); return; }
   await heavy("Describing your clips with AI",async()=>{ const T=230, cols=4, per=12;
     for(let b=0;b<todo.length;b+=per){ const batch=todo.slice(b,b+per), sheet=document.createElement("canvas"); sheet.width=T*cols; sheet.height=T*Math.ceil(batch.length/cols); const g=sheet.getContext("2d"); g.fillStyle="#111"; g.fillRect(0,0,sheet.width,sheet.height);
       for(let k=0;k<batch.length;k++){ const c=batch[k], f=await frameAt(c,c.kind==="image"?0:c.dur*0.5,T-8), x=(k%cols)*T, y=Math.floor(k/cols)*T; if(f) g.drawImage(f,x+(T-f.width)/2,y+(T-f.height)/2); g.fillStyle="#FFE14D"; g.font="bold 20px system-ui"; g.fillText(String(k+1),x+6,y+22); }
-      status(`Describing your clips with AI: ${Math.min(todo.length,b+per)} of ${todo.length}…`);
+      status(`Describing your clips with AI: ${Math.min(todo.length,b+per)} of ${todo.length}…`); bgProgress("logai","Describing your clips with AI",b,todo.length);
       const blob=await new Promise(r=>sheet.toBlob(r,"image/jpeg",0.85));
       const r=await askAI(id,`Image 1 is a grid of ${batch.length} video frames, numbered in yellow. For EACH frame, log it like a film editor. Reply with ONLY JSON: {"frames":[{"n":1,"caption":"one plain sentence: who or what, doing what, where","tags":["5-8 single words: subjects, setting, action, mood"],"function":"establishing|people|action|detail|reaction|atmosphere"}]}. Describe only what is visible; never name real people.`,[blob]);
       for(const fr of (Array.isArray(r&&r.frames)?r.frames:[])){ const c=batch[(+fr.n)-1]; if(!c||!fr.caption) continue; const tags=[...new Set([...(Array.isArray(fr.tags)?fr.tags:[]).map(x=>stem(String(x).toLowerCase().trim())).filter(x=>x.length>=3),...capTags(fr.caption)])];
         setLog(c,{v:LOG_V,caps:[{t:+(c.dur*0.5||0).toFixed(2),cap:String(fr.caption).slice(0,240)}],tags,fn:String(fr.function||"").slice(0,14),src:"ai"}); } }
-    S._colls=null; buildCollections(); renderCollBar(); saveProjectSoon(); status("Your AI has described every clip."); if(!S.running&&S.an) bgRebuild(); }); }
+    S._colls=null; buildCollections(); renderCollBar(); saveProjectSoon(); bgProgress("logai",null); status("Your AI has described every clip."); if(!S.running&&S.an) bgRebuild(); }); }
 function logSoon(){ if(!logAvailable()||!autoLearnOk()||S._logBusy) return; clearTimeout(S._logT); S._logT=setTimeout(()=>{ if(!S.running&&!S._seeBusy&&S.clips.some(c=>c.samples&&!c._dupOf&&!logOf(c))) logAll(true); },5000); }
 /* ---- names from what the clips show ---- */
 function captionName(g){ const withLog=g.clips.filter(ci=>logOf(S.clips[ci])); if(withLog.length<Math.max(2,g.clips.length*0.5)) return null;

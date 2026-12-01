@@ -86,14 +86,18 @@ async function momWatch(c,v,g,W,H){ const url=URL.createObjectURL(c.file), n=Mat
 function momTodo(){ const pool=S._castPool; return S.clips.map((c,ci)=>({c,ci})).filter(({c})=>c.samples&&c.kind!=="image"&&c.file&&!c.off&&!momHave(c)&&c.dur>=0.8)
   .sort((a,b)=>(pool&&pool.has(a.ci)?0:1)-(pool&&pool.has(b.ci)?0:1)).map(x=>x.c); }
 let _momT=0; function momentsSoon(ms){ clearTimeout(_momT); _momT=setTimeout(()=>momentsAll().catch(e=>crumb("moments: "+(e&&e.message))),ms||3000); }
-async function momentsAll(){ if(S._momBusy) return; const todo=momTodo(); if(!todo.length) return; S._momBusy=true; let k=0;
-  try{ await heavy("Finding the moments in your clips",async()=>{ const v=analysisPlayer(), W=64, H=36, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d",{willReadFrequently:true});
-      for(const c of momTodo()){ while(S.running) await new Promise(r=>setTimeout(r,2000)); if(!S.clips.includes(c)||momHave(c)) continue;
+/* a few clips at a time: between batches the app's other work (a new song, new clips, a preview) goes first */
+async function momentsAll(){ if(S._momBusy) return; const todo=momTodo(); if(!todo.length){ if(S._momRun){ momFinish(); } return; } S._momBusy=true;
+  const run=S._momRun||(S._momRun={total:todo.length,done:0,t0:Date.now()}); run.total=Math.max(run.total,run.done+todo.length); let k=0, more=false;
+  try{ await heavy("Finding the moments in your clips",async()=>{ const v=analysisPlayer(), W=64, H=36, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d",{willReadFrequently:true}), t0=performance.now();
+      for(const c of momTodo()){ if(k>=6||performance.now()-t0>20000){ more=true; break; } while(S.running) await new Promise(r=>setTimeout(r,2000)); if(!S.clips.includes(c)||momHave(c)) continue;
         let tr=null; try{ tr=await momWatch(c,v,g,W,H); }catch(e){ c._momFail=(c._momFail||0)+1; if(c._momFail>=2) momStore().k[momKey(c)]=momPack([0]); continue; }
-        momStore().k[momKey(c)]=momPack(tr); c._mt=null; c._mom=null; momTrack(c); k++; saveMomSoon();
-        if(k%5===0||k===todo.length) status(`Finding the moments in your clips: ${k} of ${todo.length}. You can keep working.`); } });
-    if(k){ S._momScale=null; status(`Every clip's moments are found: shots now use the jump, the turn or the splash where the music wants it.`); if(!S.running&&S.an) bgRebuild(); } }
-  finally{ S._momBusy=false; } }
+        momStore().k[momKey(c)]=momPack(tr); c._mt=null; c._mom=null; momTrack(c); k++; run.done++; saveMomSoon(); bgProgress("mom","Finding the moments in your clips",run.done,run.total);
+        if(run.done%5===0) status(`Finding the moments in your clips: ${run.done} of ${run.total}. You can keep working.`); } }); }
+  finally{ S._momBusy=false; }
+  if(more||momTodo().length) momentsSoon(400); else momFinish(); }
+function momFinish(){ const run=S._momRun; S._momRun=null; bgProgress("mom",null); if(!run||!run.done) return; S._momScale=null;
+  status(`Every clip's moments are found: shots now use the jump, the turn or the splash where the music wants it.`); if(!S.running&&S.an) bgRebuild(); }
 /* after shots are moved (fresh footage, fitting the clip), a shot that no longer shows its moment stops claiming it */
 const MOM_REASONS=["The action peaks right on the beat","Catches the whole action, from wind-up to peak","Movement building with the music","A still moment, to let the music breathe","Movement settling as the music eases","Steady movement to carry the passage"];
 function momCheck(plan){ if(!plan) return; plan.forEach(s=>{ if(!s._mo) return; const D=(s.end-s.start)*(s._rate||1), a=s.src||0, mo=s._mo;

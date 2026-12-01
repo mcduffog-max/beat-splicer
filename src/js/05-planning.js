@@ -216,7 +216,7 @@ function buildPlan(){ S._planGen=(S._planGen||0)+1; refreshExclusion(); refreshF
    move on with it; only the Short's loop shot is meant to sit just before the opening. */
 function advanceClips(plan){
   const used=new Map();
-  for(const s of plan){ const c=S.clips[s.clip]; if(!c||c.kind==="image") continue; const D=(s.end-s.start)*(s._ramp?RAMP_SPAN:(s._rate||1)), room=Math.max(0,c.dur-0.15);
+  for(const s of plan){ const c=S.clips[s.clip]; if(!c||c.kind==="image") continue; const D=(s.end-s.start)*(s._ramp?RAMP_SPAN:(s._rate||1)), room=Math.max(0,c.dur-CLIP_TAIL);
     const U=used.get(s.clip)||(shownSpans(s.clip)||[]).map(x=>x.slice()); const hit=(a)=>U.some(([x,y])=>Math.min(y,a+D)-Math.max(x,a)>0.04);
     if(U.length&&!s._loop&&!s._lock&&!s._manual&&hit(s.src)){
       const lastEnd=U[U.length-1][1], hi=Math.max(...U.map(u=>u[1])), lo=Math.min(...U.map(u=>u[0])); let pick=null;
@@ -305,7 +305,7 @@ function planShots(segs,ctx){ const K=beamWidth(segs.length), t0=performance.now
    clip (without landing on footage used elsewhere in this video or shown in an earlier one); a clip that's simply too
    short for the shot is slowed a little to fill it (not below 0.7×), or the shot goes to a clip that is long enough. */
 function fitFootage(plan){ if(!plan) return 0; let fixed=0; const spanOf=x=>(x.end-x.start)*(x._ramp?RAMP_SPAN:(x._rate||1));
-  for(let i=0;i<plan.length;i++){ const s=plan[i], c=S.clips[s.clip]; if(!c||c.kind==="image"||s._manual&&s._lock) continue; const room=c.dur-0.06, sp=spanOf(s);
+  for(let i=0;i<plan.length;i++){ const s=plan[i], c=S.clips[s.clip]; if(!c||c.kind==="image"||s._manual&&s._lock) continue; const room=c.dur-CLIP_TAIL, sp=spanOf(s);
     if((s.src||0)+sp<=room+0.01) continue;
     const others=plan.filter((x,j)=>j!==i&&x.clip===s.clip).map(x=>[x.src||0,(x.src||0)+spanOf(x)]).concat(shownSpans(s.clip)||[]), free=a=>!others.some(([x,y])=>Math.min(y,a+sp)-Math.max(x,a)>0.04);
     let done=false; if(sp<=room){ for(let a=room-sp; a>=0; a-=0.25){ if(free(a)){ s.src=+Math.max(0,a).toFixed(3); s._act=null; done=true; break; } } } if(done){ fixed++; continue; }
