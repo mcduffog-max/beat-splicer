@@ -128,6 +128,7 @@ function shotReasons(seg,pick){ const W=pick.why, out=[], c=S.clips[pick.clip], 
   if(W.share<0.2) out.push({k:0.2,t:"Footage you haven't seen much yet"});
   if(W.ca<-0.5){ const nm=collName(collOf(pick.clip)); if(nm) out.push({k:0.85,t:`From “${nm}”, this section’s collection`}); } else if(W.ca<-0.2){ const nm=collName(collOf(pick.clip)); if(nm) out.push({k:0.45,t:`From “${nm}”, one of this video’s collections`}); }
   if(W.sm<-0.15) out.push({k:0.35,t:"Follows on from the shot before in what it shows"});
+  { const mr=momReason(seg,pick); if(mr) out.push({k:0.5-W.mm,t:mr}); }
   if(W.tr<-0.3){ const tw=treatReason(seg,pick); if(tw) out.push({k:0.4-W.tr,t:tw}); }
   if(!out.length) out.push({k:0.1,t:"Keeps the edit varied: this footage isn't used nearby"});
   return out.sort((a,b)=>b.k-a.k).slice(0,3); }
@@ -154,8 +155,10 @@ function chooseClip(seg, ctx, exclude){
     if(la>-1e8){ const gap=seg.start-la; if(gap<minGap) share+=1.4*(1-Math.max(0,gap)/minGap); } // and spread its uses through the song
     const fits=clip.dur>=D+0.05;
     const nS=clip.samples.length, smp=libN>250&&nS>3?[clip.samples[0],clip.samples[nS>>1],clip.samples[nS-1]]:nS>6&&libN>120?clip.samples.filter((_,k)=>k%2===0||k===nS-1):clip.samples; // big libraries: a few well-spread moments per clip are plenty
-    for(const s of smp){
-      const start=fits?Math.min(Math.max(s.t,clip.kind==="image"?0:Math.min(0.25,clip.dur-D-0.05)),Math.max(0,clip.dur-D-0.35)):0;
+    const mcs=clip.kind!=="image"&&fits?momCands(seg,clip,D):null; /* the clip's moments that suit this shot, plus one plain start for comparison */
+    const cands=mcs?mcs.map(x=>({s:nearestSample(clip,x.st+D/2),st:x.st,mo:x.mo})).concat([{s:smp[smp.length>>1],st:null,mo:null}]):smp.map(s=>({s,st:null,mo:null}));
+    for(const {s,st,mo} of cands){
+      const start=st!=null?st:fits?Math.min(Math.max(s.t,clip.kind==="image"?0:Math.min(0.25,clip.dur-D-0.05)),Math.max(0,clip.dur-D-0.35)):0;
       let cost=0;
       if(s.cut||s.dark) cost+=2.5;
       if(s.sharp!=null && S._sharpP20 && s.sharp<S._sharpP20*0.8) cost+=0.5;          // soft or blurred moments lose
@@ -168,7 +171,7 @@ function chooseClip(seg, ctx, exclude){
       if(clip.kind!=="image"){ for(const x of clip.samples) if((x.cut||x.dark) && x.t>start+0.1 && x.t<start+D-0.1){ cost+=1.5; break; } } // or run through one
       if(clip.wm&&clip.wm.length&&wmBlocked(clip,start,D)) cost+=6; // a watermark that can't be framed out: use other footage
       if(seg.e>0.7 && (clip.kind==="image" || s.mN<0.2)) cost+=0.35;  // loud moments want movement
-      const W={q:qualityCost(seg,clip,s,ctx), cn:continuityCost(seg,s,ctx), se:seeCost(seg,s,ci), st:storyCost(seg,clip,ci,s,ctx), mo:motifCost(seg,clip,ci,s), ou:outlineCost(seg,clip,ci,s,ctx), ly:lyricCost(seg,clip,ci,s)+vetoCost(seg,ci), pl:placeCost(seg,ci,ctx), rt:retentionCost(seg,clip,s,ctx), om:ownMotifCost(seg,ci,s), nt:noteCost(seg,clip,s), rf:refMotionCost(clip,s), ca:castCost(seg,ci), sm:meaningCost(seg,s,ctx), tr:treatCost(seg,clip,s,ctx), mc:clip.kind==="image"?0:matchCutCost(seg,clip,ci,start,ctx), share, dcol};
+      const W={q:qualityCost(seg,clip,s,ctx), cn:continuityCost(seg,s,ctx), se:seeCost(seg,s,ci), st:storyCost(seg,clip,ci,s,ctx), mo:motifCost(seg,clip,ci,s), ou:outlineCost(seg,clip,ci,s,ctx), ly:lyricCost(seg,clip,ci,s)+vetoCost(seg,ci), pl:placeCost(seg,ci,ctx), rt:retentionCost(seg,clip,s,ctx), om:ownMotifCost(seg,ci,s), nt:noteCost(seg,clip,s), rf:refMotionCost(clip,s), ca:castCost(seg,ci), sm:meaningCost(seg,s,ctx), tr:treatCost(seg,clip,s,ctx), mm:(clip.kind!=="image"?momSpendCost(seg,clip,start,D):0)+(mo?momentCost(seg,clip,mo,start,D):(!window.BS_NO_MOM&&clip._momCuts&&clip._momCuts.some(x=>x>start+0.08&&x<start+D-0.08)?1.2:0)), mc:clip.kind==="image"?0:matchCutCost(seg,clip,ci,start,ctx), share, dcol};
       cost+=tasteSum(W)+fbc; // each judgement weighted by what your blind picks have taught (all 1 until then)
       { const raw=clip.kind==="image"?0:(s.motion||0), still=Math.max(0,1-raw/1.2); // only genuinely still footage is penalised; any real motion is welcome
         if(ctx.short) cost+=1.6*still+(clip.kind==="image"?0.6+Math.max(0,D-1)*0.8:0);  // short-form lives on movement; a still never holds long
@@ -178,12 +181,13 @@ function chooseClip(seg, ctx, exclude){
       if(mode==="mood") cost+=0.7*Math.abs(s.bN-seg.c);
       if(!fits) cost+=2;
       const ri=Math.max(ctx.recent.lastIndexOf(ci),(ctx.recentF||[]).lastIndexOf(fm)); if(ri>=0){ const ago=ctx.recent.length-ri; cost+= ago<=1?3:1.8/ago; } // a look-alike of a recent shot counts as a repeat
-      for(const [a,b] of used) if(start<b && start+D>a) cost+=0.8;
-      { const sh=shown; if(sh&&sh.some(([a,b])=>start<b-0.05&&start+D>a+0.05)) cost+=1.2; } // footage an earlier video already showed
+      let spent=false; for(const [a,b] of used) if(start<b && start+D>a){ cost+=0.8; spent=true; }
+      { const sh=shown; if(sh&&sh.some(([a,b])=>start<b-0.05&&start+D>a+0.05)){ cost+=1.2; spent=true; } }
+      if(spent&&mo&&W.mm<0){ cost-=W.mm*tw('mm'); W.mm=0; } /* a moment already used gets moved off later: it can't count as a fit */ // footage an earlier video already showed
       cost+=jit.get(ci)*(mode==="beat"?1:Math.max(0.15,variety));
       if(!Number.isFinite(cost)) cost=50; // a broken score must never decide a shot (or knock every clip out)
-      if(cost<bestCost){ bestCost=cost; best={clip:ci, src:start, why:W, sm:s}; }
-      if(topM){ const b=perClip.get(ci); if(!b||cost<b.cost) perClip.set(ci,{clip:ci, src:start, why:W, sm:s, cost}); }
+      if(cost<bestCost){ bestCost=cost; best={clip:ci, src:start, why:W, sm:s, mo}; }
+      if(topM){ const b=perClip.get(ci); if(!b||cost<b.cost) perClip.set(ci,{clip:ci, src:start, why:W, sm:s, mo, cost}); }
     }
   });
   if(!best&&pool&&!ctx._noPool){ ctx._noPool=true; try{ return chooseClip(seg,ctx,exclude); } finally{ ctx._noPool=false; } } // the cast has nothing left for this shot: the whole library may
@@ -197,7 +201,7 @@ function buildPlan(){ S._planGen=(S._planGen||0)+1; refreshExclusion(); refreshF
   normaliseClips();
   const segs=phraseShape(makeSegments(S.an,+$("pace").value),S.an); applyTrims(segs); markMotifSlots(segs,false);
   const ctx={ recent:[], usage:new Map(), rand:rng(S.seed), order:filmOrder(), acts:actsFor([0,S.an.duration]) };
-  annotateStory(segs);
+  annotateStory(segs); S._segsNow=segs;
   try{ buildCollections(); castVideo(segs); }catch(e){ S._cast=null; S._castPool=null; crumb("casting failed: "+(e&&e.message||e)); } // which collections this video draws from
   planShots(segs,ctx);
   const dc=dcut();
@@ -227,7 +231,7 @@ function advanceClips(plan){
       if(pick!=null) s.src=+pick.toFixed(3);
       else if(s._bookend&&s._pre){ s.clip=s._pre.clip; s.src=s._pre.src; s._bookend=false; const c2=S.clips[s.clip], U2=used.get(s.clip)||[]; used.set(s.clip,U2); U2.push([s.src,s.src+D]); continue; } } // no unseen footage left to return to: the closing shot stays as it was
     U.push([s.src,s.src+D]); used.set(s.clip,U); }
-}
+  momCheck(plan); }
 function filmOrder(){ const list=S.clips.map((c,i)=>({i,t:c.file&&c.file.lastModified||0,n:c.name})).filter(x=>S.clips[x.i].samples);
   list.sort((a,b)=>a.t-b.t||a.n.localeCompare(b.n,undefined,{numeric:true})); const m=new Map(); list.forEach((x,k)=>m.set(x.i,list.length>1?k/(list.length-1):0.5)); return m; }
 
@@ -284,7 +288,7 @@ function beamWidth(nShots){ if(!$("planWhole")||!$("planWhole").checked||S._dry|
   return K; }
 function cloneCtx(c){ const o={...c}; for(const k of ["usage","count","lastAt","famCount","famLast","lastSrc"]) if(c[k] instanceof Map) o[k]=new Map(c[k]);
   if(c.usage instanceof Map) o.usage=new Map([...c.usage].map(([k,v])=>[k,v.slice()])); o.recent=(c.recent||[]).slice(); if(c.recentF) o.recentF=c.recentF.slice(); delete o._cands; return o; }
-function applyPick(seg,pick){ seg.clip=pick.clip; seg.src=pick.src; seg._mcut=!!(pick.why&&pick.why.mc<-0.1); seg._W=pick.why||null; seg.why=pick.why?shotReasons(seg,pick):null; }
+function applyPick(seg,pick){ seg.clip=pick.clip; seg.src=pick.src; seg._mcut=!!(pick.why&&pick.why.mc<-0.1); seg._W=pick.why||null; seg._mo=pick.mo?{k:pick.mo.k,a:pick.mo.a,b:pick.mo.b,p:pick.mo.p}:null; seg.why=pick.why?shotReasons(seg,pick):null; }
 function planShots(segs,ctx){ const K=beamWidth(segs.length), t0=performance.now(), fallback={clip:S.clips.findIndex(c=>c.samples), src:0, cost:0};
   if(K<=1){ let tot=0; for(const seg of segs){ const pick=chooseClip(seg,ctx,-1)||fallback; tot+=pick.cost||0; applyPick(seg,pick); noteUse(ctx,seg,pick.clip,pick.src); } S._planCost=tot; S._shotMs=(performance.now()-t0)/Math.max(1,segs.length); return; }
   let beams=[{ctx, picks:[], total:0}];
@@ -314,4 +318,9 @@ function fitFootage(plan){ if(!plan) return 0; let fixed=0; const spanOf=x=>(x.e
       s.end=tc; let p2=null; try{ p2=chooseClip(n,{recent:[s.clip],usage:new Map(),rand:rng(Math.round(tc*100)+13)},s.clip); }catch(e){} if(p2){ n.clip=p2.clip; n.src=p2.src; } else n.src=0;
       plan.splice(i+1,0,n); fixed++; continue; } // the new shot is checked on the next turn of the loop
     s._holdFrom=s.start+Math.max(0,room-(s.src||0))/r; fixed++; } // last resort: the camera stops with the picture
-  return fixed; }
+  momCheck(plan); return fixed; }
+
+/* a background pass (learning, moments, descriptions) finishing rebuilds the cut with what it learned, but never
+   takes back a shot you changed yourself: swaps and choices come back exactly where they were */
+function bgRebuild(){ if(S.running||!S.an) return; const keep=new Map(); (S.plan||[]).forEach(s=>{ if(s._manual&&!s._lock) keep.set(lockKey(s),{clip:s.clip,src:s.src,rev:!!s._rev}); });
+  buildPlan(); if(!keep.size||!S.plan) return; let n=0; S.plan.forEach(s=>{ const k=keep.get(lockKey(s)); if(k&&S.clips[k.clip]&&S.clips[k.clip].samples){ s.clip=k.clip; s.src=k.src; s._manual=true; if(k.rev){ s._rev=true; s._manualRev=true; } n++; } }); if(n) drawTimeline(); }

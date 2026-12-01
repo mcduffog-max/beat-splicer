@@ -72,7 +72,7 @@ let _rmAllArm=0;
 async function removeAllClips(){ const b=$("libRemoveAll"); if(S.running||!S.clips.length) return;
   if(Date.now()-_rmAllArm>4000){ _rmAllArm=Date.now(); b.textContent=`Tap again to remove all ${S.clips.length} clips`; setTimeout(()=>{ if(Date.now()-_rmAllArm>=4000) b.textContent="Remove all clips"; },4100); return; }
   _rmAllArm=0; b.textContent="Remove all clips"; const n=S.clips.length;
-  S.clips.forEach(releaseClip); S.clips=[]; S.clipAudio={}; S.decIdx=new Map(); S.locks=new Map(); S.trims=[]; S._noDecode=null; S._swClips=null; if(S.cropIdx!=null) closeCrop();
+  S.clips.forEach(releaseClip); S.clips=[]; S.clipAudio={}; S.decIdx=new Map(); S.locks=new Map(); S._redoKeys=new Set(); S.trims=[]; S._noDecode=null; S._swClips=null; if(S.cropIdx!=null) closeCrop();
   S.plan=null; renderClips(); buildPlan(); updateButtons(); drawTimeline(); crumb(`removed all ${n} clips`);
   let freed=0; if(NATIVE&&typeof tidyKept==="function"){ try{ freed=(await tidyKept(0,[],0)).freed; }catch(e){} }
   saveProjectSoon(); status(`Removed ${n} clips.`+(freed>=1e6?` Freed ${Math.round(freed/1e6)} MB on the phone.`:"")); }

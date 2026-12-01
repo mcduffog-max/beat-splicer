@@ -670,3 +670,19 @@ body:not(.s-song) #statsBox{display:none}
 .rev-grp{margin:10px 0 2px;font-weight:600}
 .rev-acts{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 4px;background:var(--card,#fff)}
 .rev-acts select{min-width:0;flex:1}
+/* three takes: a film strip each, the one in use outlined in the beat colour */
+.takes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.take{position:relative;display:flex;flex-direction:column;gap:4px;text-align:left;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer;min-width:0}
+.take b{font-size:14px;line-height:1.2}
+.take .small{color:var(--muted);line-height:1.3}
+.take.on{border-color:var(--beat);box-shadow:inset 0 0 0 1px var(--beat)}
+.take:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+.take-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;height:34px;border-radius:5px;overflow:hidden;background:var(--stage)}
+.take-strip span{background:var(--stage) center/cover no-repeat}
+.take-on{position:absolute;top:4px;right:6px;font-weight:600;color:var(--beat)!important;background:var(--panel);padding:0 4px;border-radius:4px}
+.take-meta{font-size:11.5px}
+@media (max-width:560px){.takes{grid-template-columns:1fr}.take{display:grid;grid-template-columns:96px 1fr;column-gap:10px;align-items:start}.take-strip{grid-row:1/5;height:100%;min-height:54px;grid-template-columns:repeat(3,1fr)}.take-strip span:nth-child(n+4){display:none}}
+/* Essentials: under the video only the takes, the title and Undo; everything else is in All settings */
+body.simple #moods,body.simple #remixChip,body.simple #cmpChip,body.simple #autoBtn,body.simple #newDir,body.simple #aboutBar,body.simple #autoWhy,body.simple #statsBox,body.simple #cmpBox,
+body.simple #redoBtn,body.simple .tlzoom,body.simple #tlHint,body.simple .tl-wrap,body.simple #shotPanel{display:none!important}
+body.simple .tlbar{justify-content:flex-start;margin-top:6px}

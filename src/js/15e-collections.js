@@ -102,7 +102,7 @@ async function themeVecs(){ if(!seeAvailable()||!S.clips.some(c=>c.samples&&c.sa
   try{ const vs=await embedTexts([...new Set(all)]), get=t=>vs[[...new Set(all)].indexOf(t)], mean=arr=>{ const a=arr.filter(Boolean); if(!a.length) return null; const m=new Float32Array(a[0].length); a.forEach(v=>{ for(let i=0;i<m.length;i++) m[i]+=v[i]; }); return unitVec(m); };
     const sec=new Map(); bySec.forEach((ls,i)=>sec.set(i,mean(ls.map(get))));
     S._theme={key, v:mean(texts.map(get)), sec}; return S._theme; }catch(e){ return null; } }
-function themeSoon(){ clearTimeout(S._themeT); S._themeT=setTimeout(async()=>{ const k=S._theme&&S._theme.key; const t=await themeVecs(); if(t&&t.key!==k&&!S.running&&S.an) buildPlan(); },1200); }
+function themeSoon(){ clearTimeout(S._themeT); S._themeT=setTimeout(async()=>{ const k=S._theme&&S._theme.key; const t=await themeVecs(); if(t&&t.key!==k&&!S.running&&S.an) bgRebuild(); },1200); }
 /* ---- casting: which collections this video draws from, and which one each section leans on ---- */
 function castVideo(segs){ S._cast=null; S._castPool=null; const C=S._colls||buildCollections(); if(!C.list.length) return null;
   const usable=g=>g.clips.filter(ci=>{ const c=S.clips[ci]; return c&&c.samples&&!c.off&&!isExcluded(ci); });

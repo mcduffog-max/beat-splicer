@@ -52,16 +52,16 @@ async function seeAll(auto){ if(!seeAvailable()||S._seeBusy) return; if(auto&&S.
           if(pass===1&&c.kind!=="image"){ const sm=c.samples, pk=seePicks(c).filter(s=>s.ce&&s.cev===SEE_V); sm.forEach(s=>{ if(pk.includes(s)||!pk.length) return; if(!s.ce||s.ceb||s.cev!==SEE_V){ const nb=pk.reduce((a,x)=>Math.abs(x.t-s.t)<Math.abs(a.t-s.t)?x:a,pk[0]); s.ce=nb.ce; s.cev=SEE_V; s.ceb=1; } }); c._pv=null; c._catN=null; } // moments in between borrow the nearest reading
           if(n%3===0||n===todo.length-1) status(pass===0?`Cataloguing your clips: ${n+1} of ${todo.length}. You can keep working.`:`Learning what's in your clips: ${n+1} of ${todo.length}. You can keep working.`);
           if(n%25===24){ saveProjectSoon(); try{ buildCollections(); renderCollBar(); }catch(e){} } }
-        try{ buildCollections(); renderCollBar(); autoFileSoon(); }catch(e){} if(pass===0&&!S.running&&S.an) buildPlan(); }
-      await seeShotLanguage(); S._placeKey=null; seeReady(); saveProjectSoon(); status("Done: your clips are catalogued into collections, and lyrics find shots that show what's sung."); themeSoon(); logSoon(); if(!S.running) buildPlan(); }); }
+        try{ buildCollections(); renderCollBar(); autoFileSoon(); }catch(e){} if(pass===0&&!S.running&&S.an) bgRebuild(); }
+      await seeShotLanguage(); S._placeKey=null; seeReady(); saveProjectSoon(); status("Done: your clips are catalogued into collections, and lyrics find shots that show what's sung."); themeSoon(); logSoon(); if(!S.running) bgRebuild(); }); }
   catch(e){ S._seeFailAt=Date.now(); if(auto) crumb("picture model unavailable: "+String(e&&e.message||e).slice(0,80)); else status("Couldn't load the picture-and-word model: "+(e&&e.message||e),true); } // by itself: no alarm (no signal, say); it tries again later
   finally{ S._seeBusy=false; renderSee(); } }
 function seeCount(){ let n=0,t=0; S.clips.forEach(c=>(c.samples||[]).forEach(s=>{ t++; if(s.ce&&s.cev===SEE_V) n++; })); return [n,t]; }
 /* once clips are read, each lyric line is described too, and scored against every moment of footage */
-async function seeReady(){ S._seeLines=null; themeSoon(); if(!labelVecsSaved()||!treatVecsSaved()||!genreVecsSaved()) genreVecs().then(()=>labelVecs()).then(()=>treatVecs()).then(()=>{ if(!S.running&&S.an) buildPlan(); }).catch(()=>{}); if(!seeShotLanguageSaved()&&S.clips.some(c=>c.samples&&c.samples.some(x=>x.ce))) seeShotLanguage().then(()=>{ S._placeKey=null; if(S._seeScale&&!S.running) buildPlan(); }); if(!S.lyrics||!S.lyrics.lines.length) return; try{ const texts=[...new Set(S.lyrics.lines.map(l=>l.text).filter(Boolean))]; const vs=await embedTexts(texts);
+async function seeReady(){ S._seeLines=null; themeSoon(); if(!labelVecsSaved()||!treatVecsSaved()||!genreVecsSaved()) genreVecs().then(()=>labelVecs()).then(()=>treatVecs()).then(()=>{ if(!S.running&&S.an) bgRebuild(); }).catch(()=>{}); if(!seeShotLanguageSaved()&&S.clips.some(c=>c.samples&&c.samples.some(x=>x.ce))) seeShotLanguage().then(()=>{ S._placeKey=null; if(S._seeScale&&!S.running) buildPlan(); }); if(!S.lyrics||!S.lyrics.lines.length) return; try{ const texts=[...new Set(S.lyrics.lines.map(l=>l.text).filter(Boolean))]; const vs=await embedTexts(texts);
     const all=[]; S.clips.forEach(c=>(c.samples||[]).forEach(s=>{ const v=sampleVec(s); if(v) all.push(v); })); if(!all.length) return;
     const map=new Map(); texts.forEach((t,i)=>{ const q=vs[i]; let m=0,m2=0; for(const v of all){ const d=dotV(q,v); m+=d; m2+=d*d; } m/=all.length; map.set(t,{q,m,sd:Math.sqrt(Math.max(1e-6,m2/all.length-m*m))}); });
-    S._seeLines=map; if(!S.running) buildPlan(); }catch(e){} }
+    S._seeLines=map; if(!S.running) bgRebuild(); }catch(e){} }
 /* the cost term: a moment that shows what's being sung wins the shot */
 function seeCost(seg,s,ci){ const M=S._seeLines; if(!M||!S.lyrics) return 0; const ln=lyricAt(seg.start+Math.min(0.4,(seg.end-seg.start)/2)); if(!ln) return 0; const L=M.get(ln.text), v=sampleVec(s); if(!L||!v) return 0;
   const z=(dotV(L.q,v)-L.m)/L.sd; return -0.45*Math.max(0,Math.min(3,z-0.5)); }

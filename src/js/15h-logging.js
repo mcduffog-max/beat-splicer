@@ -75,7 +75,7 @@ async function logAll(auto){ if(!logAvailable()||S._logBusy) return; if(auto&&S.
         const log={v:LOG_V, caps:caps.filter(x=>x.cap), src:window.BS_CAP_MOCK?"test":"device"}; log.tags=capTags(log.caps.map(x=>x.cap).join(" ")); setLog(c,log);
         if(n%3===0||n===todo.length-1) status(`Describing your clips: ${n+1} of ${todo.length}. You can keep working.`);
         if(n%10===9){ S._colls=null; try{ buildCollections(); renderCollBar(); }catch(e){} saveProjectSoon(); } }
-      S._colls=null; buildCollections(); renderCollBar(); saveProjectSoon(); status("Every clip is described: search them by what they show, and review your collections in Organise."); if(!S.running&&S.an) buildPlan(); }); }
+      S._colls=null; buildCollections(); renderCollBar(); saveProjectSoon(); status("Every clip is described: search them by what they show, and review your collections in Organise."); if(!S.running&&S.an) bgRebuild(); }); }
   catch(e){ S._logFailAt=Date.now(); if(auto) crumb("describing model unavailable: "+String(e&&e.message||e).slice(0,80)); else status("Couldn't load the describing model: "+(e&&e.message||e),true); }
   finally{ S._logBusy=false; } }
 /* with your AI service: contact sheets of 12 frames, one request per sheet (faster and richer; uses your account) */
@@ -89,7 +89,7 @@ async function logWithAI(){ const id=typeof aiProvider==="function"?aiProvider()
       const r=await askAI(id,`Image 1 is a grid of ${batch.length} video frames, numbered in yellow. For EACH frame, log it like a film editor. Reply with ONLY JSON: {"frames":[{"n":1,"caption":"one plain sentence: who or what, doing what, where","tags":["5-8 single words: subjects, setting, action, mood"],"function":"establishing|people|action|detail|reaction|atmosphere"}]}. Describe only what is visible; never name real people.`,[blob]);
       for(const fr of (Array.isArray(r&&r.frames)?r.frames:[])){ const c=batch[(+fr.n)-1]; if(!c||!fr.caption) continue; const tags=[...new Set([...(Array.isArray(fr.tags)?fr.tags:[]).map(x=>stem(String(x).toLowerCase().trim())).filter(x=>x.length>=3),...capTags(fr.caption)])];
         setLog(c,{v:LOG_V,caps:[{t:+(c.dur*0.5||0).toFixed(2),cap:String(fr.caption).slice(0,240)}],tags,fn:String(fr.function||"").slice(0,14),src:"ai"}); } }
-    S._colls=null; buildCollections(); renderCollBar(); saveProjectSoon(); status("Your AI has described every clip."); if(!S.running&&S.an) buildPlan(); }); }
+    S._colls=null; buildCollections(); renderCollBar(); saveProjectSoon(); status("Your AI has described every clip."); if(!S.running&&S.an) bgRebuild(); }); }
 function logSoon(){ if(!logAvailable()||!autoLearnOk()||S._logBusy) return; clearTimeout(S._logT); S._logT=setTimeout(()=>{ if(!S.running&&!S._seeBusy&&S.clips.some(c=>c.samples&&!c._dupOf&&!logOf(c))) logAll(true); },5000); }
 /* ---- names from what the clips show ---- */
 function captionName(g){ const withLog=g.clips.filter(ci=>logOf(S.clips[ci])); if(withLog.length<Math.max(2,g.clips.length*0.5)) return null;

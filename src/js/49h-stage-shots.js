@@ -38,8 +38,8 @@ function stageStill(){ const e=SC.P&&SC.P[SC.k], w=stageWin(); if(!e) return; $(
 function renderShotCard(){ const P=SC.P, k=SC.k, e=P&&P[k], s=S.plan&&S.plan[SC.i]; if(!e||!s){ closeShotCard(); return; } const c=S.clips[e.clip];
   $("scTitle").textContent=`Shot ${k+1} of ${P.length}`; $("scClip").textContent=(c?(typeof clipAbout==="function"&&clipAbout(c)?clipAbout(c)+" · ":"")+c.name:"");
   const loop=!!e._loop; SC.loop=loop;
-  $("scWhy").textContent=loop?t("This last shot runs back into the opening, so it always matches the first shot. Change the first shot to change it."):(s._manual?t("Your choice."):(s.clip===e.clip&&s.why&&s.why.length?s.why.slice(0,2).map(r=>t(r.t)).join(" · "):""));
-  ["scSwap","scMore","scReject","scKeep","scStar"].forEach(id=>$(id).disabled=loop);
+  $("scWhy").textContent=loop?t("This last shot runs back into the opening, so it always matches the first shot. Change the first shot to change it."):(s._manual&&!(S._redoKeys&&S._redoKeys.has(lockKey(s)))?t("Your choice."):(s.clip===e.clip&&s.why&&s.why.length?s.why.slice(0,2).map(r=>t(r.t)).join(" · "):""));
+  ["scSwap","scMore","scReject","scKeep","scStar","scRedo"].forEach(id=>$(id).disabled=loop);
   { const cap=c?clipCaption(c):""; $("scCap").textContent=cap?"“"+cap.slice(0,160)+(cap.length>160?"…":"")+"”":""; $("scCap").hidden=!cap; }
   if(c){ const st=starsOf(c); $("scStar").textContent=c.starsU===3?"★ Starred":"☆ Star"; $("scStar").setAttribute("aria-pressed",String(c.starsU===3)); $("scStar").title=c.starsU?"":`${"★".repeat(st)}${"☆".repeat(3-st)}`; }
   $("scKeep").textContent=s._lock?"Kept":"Keep"; $("scKeep").setAttribute("aria-pressed",String(!!s._lock)); $("scPrev").disabled=k<=0; $("scNext").disabled=k>=P.length-1; }
@@ -87,3 +87,5 @@ function renderAbout(){ const sel=$("aboutCat"); if(!sel) return; if(sel.options
 function aboutChanged(){ S.about={cat:$("aboutCat").value,genre:$("aboutGenre").value,text:$("aboutText").value.trim().slice(0,120)}; S._theme=null; S._treat=null; saveProjectSoon(); themeSoon(); if(!S.running&&S.an) buildPlan(); }
 $("aboutCat").addEventListener("change",aboutChanged); $("aboutGenre").addEventListener("change",aboutChanged);
 { let ta=0; $("aboutText").addEventListener("input",()=>{ clearTimeout(ta); ta=setTimeout(aboutChanged,900); }); }
+
+$("scRedo").onclick=e=>{ e.stopPropagation(); if(SC.loop||SC.i==null) return; redoPart(SC.i); refreshCard(); };

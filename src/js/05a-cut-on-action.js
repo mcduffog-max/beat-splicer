@@ -8,7 +8,7 @@
    past the clip's ends, and leaves alone shots placed by hand, locked, reversed, ramped, frozen or repeated on purpose.
    Measuring runs in the background after the edit is built and keeps its results, so rebuilding is instant. */
 const ACT_FPS=6, ACT_SLIDE=4, ACT_FINE=2; // measured every 1/6 s; slides in steps of 1/12 s, up to 0.67 s either way
-function actSkip(s,c){ return !c||c.kind==="image"||s._manual||s._lock||s._rev||s._ramp||s._freeze||s._refrain||s._bookend||s._loop||s._pattern||s._endShot||(s.end-s.start)<0.45||(s.end-s.start)>4; }
+function actSkip(s,c){ return !c||c.kind==="image"||s._manual||s._lock||s._rev||s._ramp||s._freeze||s._refrain||s._bookend||s._loop||s._pattern||s._endShot||(s.end-s.start)<0.45||(s.end-s.start)>4||!!(s._mo&&s._mo.k==="burst"); } /* a shot cut to its action's peak stays put */
 function actWindow(s,c){ const r=s._rate||1, D=(s.end-s.start)*r, b=s._actBase!=null&&s._actBaseClip===s.clip?s._actBase:(s.src||0), k0=Math.max(0,Math.floor((b-ACT_SLIDE/ACT_FPS)*ACT_FPS)-2), k1=Math.min(Math.floor((c.dur-0.05)*ACT_FPS)-1,Math.ceil((b+D+ACT_SLIDE/ACT_FPS)*ACT_FPS)+2); return [k0,k1]; }
 function actMissing(s,c){ const m=c._act; if(!m) return true; const [k0,k1]=actWindow(s,c); for(let k=k0;k<=k1;k++) if(!m.has(k)) return true; return false; }
 /* the score of a start point: movement starting (or surging) on the beats inside the shot, and movement at the cut */

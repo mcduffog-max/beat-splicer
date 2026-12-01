@@ -5,11 +5,11 @@
    scores for every judgement), so over time the edit follows your taste rather than my guesses. The AI reviewer can
    also judge a pair from contact sheets when you're busy; its picks count half. Every pick is kept, so the app can say
    how often the newly learned weights win. */
-const TASTE_TERMS={q:"picture quality",cn:"movement flowing across cuts",se:"shots showing what's sung",st:"the story arc",mo:"the visual idea",ou:"the story outline",ly:"lyric matches",pl:"staying in a place",mc:"match cuts",rt:"what holds your viewers",om:"the returning image",nt:"your director's note",share:"fresh footage",rf:"your reference's liveliness",ca:"the video's collections",tr:"the treatment (how each part is told)",sm:"shots following on in meaning"};
+const TASTE_TERMS={q:"picture quality",cn:"movement flowing across cuts",se:"shots showing what's sung",st:"the story arc",mo:"the visual idea",ou:"the story outline",ly:"lyric matches",pl:"staying in a place",mc:"match cuts",rt:"what holds your viewers",om:"the returning image",nt:"your director's note",share:"fresh footage",rf:"your reference's liveliness",ca:"the video's collections",tr:"the treatment (how each part is told)",sm:"shots following on in meaning",mm:"the right moment inside each clip"};
 function tasteLoad(){ try{ const t=JSON.parse(localStorage.getItem("beatsplicerTaste")||"null"); if(t&&t.w) return t; }catch(e){} return {w:{},n:0,log:[]}; }
 function tasteSave(t){ try{ t.log=t.log.slice(-200); localStorage.setItem("beatsplicerTaste",JSON.stringify(t)); }catch(e){} }
 let TASTE=tasteLoad(), TASTE_OVR=null; // TASTE_OVR: weights in force while one side of a comparison is being built
-function tw(k){ if(!has("taste")&&!TASTE_OVR) return 1; const w=TASTE_OVR||TASTE.w; return w[k]!=null?w[k]:1; }
+function tw(k){ const m=S.takeMul&&S.takeMul[k]||1; if(!has("taste")&&!TASTE_OVR) return m; const w=TASTE_OVR||TASTE.w; return (w[k]!=null?w[k]:1)*m; } /* a take leans on some judgements more */
 function tasteSum(W){ let s=0; for(const k in TASTE_TERMS){ const v=W[k]; if(typeof v==="number"&&isFinite(v)) s+=tw(k)*v; } return s; }
 /* what a cut scores for each judgement, per shot */
 function planFeatures(plan,win){ const f={}, segs=plan.filter(s=>s._W&&(!win||s.end>win[0]&&s.start<win[1])); for(const k in TASTE_TERMS){ f[k]=segs.reduce((a,s)=>a+(+s._W[k]||0),0)/Math.max(1,segs.length); } return f; }

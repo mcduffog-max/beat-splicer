@@ -10,6 +10,7 @@ async def setup(ctx,errs):
     await ctx.route("https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=mb))
     await ctx.route("https://cdn.jsdelivr.net/npm/webm-muxer@5.1.4/build/webm-muxer.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=wm))
     await ctx.route("https://fonts.googleapis.com/**", lambda r: r.abort())
+    await pg.add_init_script("try{ localStorage.setItem('beatsplicerView','all'); }catch(e){}")  # these checks drive the timeline and other All-settings controls
     return pg
 async def load(pg,clips="lib40",n=40,song="tracks/rocket110.wav"):
     await pg.goto(URL)
@@ -37,7 +38,7 @@ async def main():
         ok("Export a Short and pass the frame check", chk and chk[0], str(chk))
         # C. Do everything
         await pg.evaluate("closeFinish()")  # the finish screen opens after an export
-        t=time.time(); await pg.click("#autoBtn"); await pg.wait_for_function("/Movement:|couldn|error/i.test($('autoOut').textContent)", timeout=600000)
+        t=time.time(); await pg.evaluate("applyView('all')"); await pg.click("#autoBtn"); await pg.wait_for_function("/Movement:|couldn|error/i.test($('autoOut').textContent)", timeout=600000)
         ok("Do everything completes", "Movement:" in await pg.inner_text("#autoOut"), f"{time.time()-t:.1f}s, style {await pg.evaluate('S.style.name')}")
         ok("Style card shows Do everything's choice", await pg.evaluate("S.style.by==='auto'&&S.style.name===S.direct"))
         await ctx.close()

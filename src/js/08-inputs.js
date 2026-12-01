@@ -125,7 +125,7 @@ async function addClipsNow(files){
   renderClips();
   if(S.an) foldAfter("Video clips");
   S._badClips=bad.map(c=>({name:c.name,size:c.file&&c.file.size,kept:!!(c.file&&c.file._kept),why:c.error}));
-  learnSoon(); checkDuplicatesSoon();
+  momentsSoon(1500); learnSoon(); checkDuplicatesSoon();
   status(bad.length ? `${bad.length} clip${bad.length===1?"":"s"} couldn’t be used and ${bad.length===1?"was":"were"} skipped. ${badClipAdvice(bad)}` : "Clips ready.", bad.length>0);
   buildPlan();
 }

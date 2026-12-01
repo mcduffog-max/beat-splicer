@@ -28,7 +28,7 @@ function renderFlow(){ const st=flowState(), B=document.body, ready=st.song&&st.
   $("mainAct").hidden=!ready&&st.k!=="cutting"; const mk=$("makeNow"), mm=$("makeMain");
   setText(mm,st.k==="cutting"?"Making your cut…":st.k==="making"?"Stop":(enOf(mk)||"Make video").replace(/^Make (?!my )/,"Make my ")); mm.disabled=st.k==="cutting"||(mk.disabled&&st.k!=="playing");
   mm.classList.toggle("primary",st.k!=="making");
-  $("remixChip").disabled=$("remix2").disabled; $("cmpChip").disabled=!!$("cmpOpen").disabled;
+  $("remixChip").disabled=$("remix2").disabled; if($("takesChip")) $("takesChip").disabled=!S.plan||!S.an; $("cmpChip").disabled=!!$("cmpOpen").disabled;
   $("playOv").hidden=!(ready&&!S.running&&!S._auto);
   $("trySample").hidden=HOSTED||st.song||st.clips; $("autoWhy").hidden=!($("autoOut").textContent||"").trim();
   renderBar(st); }
@@ -50,7 +50,7 @@ $("trySample").onclick=async()=>{ const b=$("trySample"); b.disabled=true; setTe
 let _flowBusy=false;
 async function maybeAutoCut(){ if(_flowBusy||!$("autoCut")||!$("autoCut").checked) return; if(navigator.webdriver&&!window.BS_AUTOCUT) return; /* automated tests drive each step themselves */ const st=flowState(); if(st.k!=="ready"||S._restoring||S._songLoading) return;
   const key=flowKey(); if(S._autoCutKey===key) return; S._autoCutKey=key; _flowBusy=true;
-  try{ crumb("automatic cut"); await autopilot(); }catch(e){} finally{ _flowBusy=false; }
+  try{ crumb("automatic cut"); await autopilot(); if(S.plan&&(S._shotMs||40)*S.plan.length*3<6000){ await makeTakes(); useTake(TAKES[0].id,true); } }catch(e){} finally{ _flowBusy=false; } /* three takes straight away when planning is quick enough */
   renderFlow(); if(!S.plan||S.running) return;
   const sticky=!navigator.userActivation||navigator.userActivation.hasBeenActive;
   if(sticky&&document.visibilityState==="visible"){ try{ $("stageBox").scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} setTimeout(()=>{ if(!S.running&&S.plan) $("preview").click(); },500); }
