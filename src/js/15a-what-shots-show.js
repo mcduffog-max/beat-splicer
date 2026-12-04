@@ -46,7 +46,7 @@ async function seeAll(auto){ if(!seeAvailable()||S._seeBusy) return; if(auto&&S.
           for(const s of want){ await seekTo(v,s.t); s.ce=packVec(await read(v)); s.cev=SEE_V; s.ceb=0; } }catch(e){} finally{ v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); }
         c._pv=null; c._catN=null; };
       // first one moment of every clip, so the whole library is catalogued early; then the other four moments of each
-      try{ await genreVecs(); await labelVecs(); await treatVecs(); }catch(e){}
+      try{ await genreVecs(); await labelVecs(); await treatVecs(); await clicheVecs(); }catch(e){}
       S._seeYield=false; for(let pass=0;pass<2;pass++){ for(let n=0;n<todo.length;n++){ while(S.running) await new Promise(r=>setTimeout(r,2000)); if(_heavyN>1){ S._seeYield=true; break; } /* something you asked for is waiting (a song, new clips): it goes first, learning carries on after */ const c=todo[n]; if(!S.clips.includes(c)) continue;
           const np=seePicks(c).length; await shot(c,pass===0?[Math.floor(np/2)]:[...Array(np).keys()]);
           if(pass===1&&c.kind!=="image"){ const sm=c.samples, pk=seePicks(c).filter(s=>s.ce&&s.cev===SEE_V); sm.forEach(s=>{ if(pk.includes(s)||!pk.length) return; if(!s.ce||s.ceb||s.cev!==SEE_V){ const nb=pk.reduce((a,x)=>Math.abs(x.t-s.t)<Math.abs(a.t-s.t)?x:a,pk[0]); s.ce=nb.ce; s.cev=SEE_V; s.ceb=1; } }); c._pv=null; c._catN=null; } // moments in between borrow the nearest reading
@@ -60,12 +60,14 @@ async function seeAll(auto){ if(!seeAvailable()||S._seeBusy) return; if(auto&&S.
   finally{ S._seeBusy=false; if(S._seeYield){ S._seeYield=false; setTimeout(()=>seeAll(auto),1500); } else bgProgress("see",null); renderSee(); } }
 function seeCount(){ let n=0,t=0; S.clips.forEach(c=>(c.samples||[]).forEach(s=>{ t++; if(s.ce&&s.cev===SEE_V) n++; })); return [n,t]; }
 /* once clips are read, each lyric line is described too, and scored against every moment of footage */
-async function seeReady(){ S._seeLines=null; themeSoon(); if(!labelVecsSaved()||!treatVecsSaved()||!genreVecsSaved()) genreVecs().then(()=>labelVecs()).then(()=>treatVecs()).then(()=>{ if(!S.running&&S.an) bgRebuild(); }).catch(()=>{}); if(!seeShotLanguageSaved()&&S.clips.some(c=>c.samples&&c.samples.some(x=>x.ce))) seeShotLanguage().then(()=>{ S._placeKey=null; if(S._seeScale&&!S.running) buildPlan(); }); if(!S.lyrics||!S.lyrics.lines.length) return; try{ const texts=[...new Set(S.lyrics.lines.map(l=>l.text).filter(Boolean))]; const vs=await embedTexts(texts);
+async function seeReady(){ S._seeLines=null; themeSoon(); if(!labelVecsSaved()||!treatVecsSaved()||!genreVecsSaved()||!clicheVecsSaved()) genreVecs().then(()=>labelVecs()).then(()=>treatVecs()).then(()=>clicheVecs()).then(()=>{ if(!S.running&&S.an) bgRebuild(); }).catch(()=>{}); if(!seeShotLanguageSaved()&&S.clips.some(c=>c.samples&&c.samples.some(x=>x.ce))) seeShotLanguage().then(()=>{ S._placeKey=null; if(S._seeScale&&!S.running) buildPlan(); }); if(!S.lyrics||!S.lyrics.lines.length) return; try{ const texts=[...new Set(S.lyrics.lines.map(l=>l.text).filter(Boolean))]; const vs=await embedTexts(texts); let va=null; try{ va=await embedTexts(texts.map(t=>TRACE_PREFIX+t)); }catch(e){} /* the traces the words leave, for oblique matching */
     const all=[]; S.clips.forEach(c=>(c.samples||[]).forEach(s=>{ const v=sampleVec(s); if(v) all.push(v); })); if(!all.length) return;
-    const map=new Map(); texts.forEach((t,i)=>{ const q=vs[i]; let m=0,m2=0; for(const v of all){ const d=dotV(q,v); m+=d; m2+=d*d; } m/=all.length; map.set(t,{q,m,sd:Math.sqrt(Math.max(1e-6,m2/all.length-m*m))}); });
+    const map=new Map(); const zs=q=>{ let m=0,m2=0; for(const v of all){ const d=dotV(q,v); m+=d; m2+=d*d; } m/=all.length; return [m,Math.sqrt(Math.max(1e-6,m2/all.length-m*m))]; };
+    texts.forEach((t,i)=>{ const q=vs[i], [m,sd]=zs(q), e={q,m,sd}; if(va&&va[i]){ const [ma,sda]=zs(va[i]); e.qa=va[i]; e.ma=ma; e.sda=sda; } map.set(t,e); });
     S._seeLines=map; if(!S.running) bgRebuild(); }catch(e){} }
 /* the cost term: a moment that shows what's being sung wins the shot */
 function seeCost(seg,s,ci){ const M=S._seeLines; if(!M||!S.lyrics) return 0; const ln=lyricAt(seg.start+Math.min(0.4,(seg.end-seg.start)/2)); if(!ln) return 0; const L=M.get(ln.text), v=sampleVec(s); if(!L||!v) return 0;
+  if(lyricMode()==="oblique") return obliqueSeeCost(L,v); /* suggest the words, don't spell them out */
   const z=(dotV(L.q,v)-L.m)/L.sd; return -0.45*Math.max(0,Math.min(3,z-0.5)); }
 /* search: type what you're after, see the clips that show it */
 async function seeSearch(q){ q=String(q||"").trim(); if(!q) return []; const ch=typeof captionHits==="function"?captionHits(q):[]; let qv=null; try{ [qv]=await embedTexts([q]); }catch(e){} const hits=ch.slice(); if(!qv){ const seen=new Set(), out=[]; for(const h of hits){ if(!seen.has(h.ci)){ seen.add(h.ci); out.push(h); } } return out.slice(0,12); }

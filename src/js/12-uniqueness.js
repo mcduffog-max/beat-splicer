@@ -7,7 +7,7 @@ function planPrint(plan,win,step=0.5){ const out=[]; let k=0;
   for(let t=win[0]+0.01;t<win[1];t+=step){ while(k<plan.length-1 && t>=plan[k].end) k++; const s=plan[k]; out.push(clipKey(s.clip)+"@"+Math.floor((s.src+Math.max(0,t-s.start))/1.5)); }
   return out; }
 const FX_IDS=["fxPulse","fxShake","fxGlitch","fxGrain","fxVignette","fxBars","kb","fxFisheye","fxSplit","fxMultiply","fxMirror","fxStrobe","fxHandheld","fxWash","fxDoodles"];
-function styleSig(){ const v=id=>$(id)?($(id).type==="checkbox"?String($(id).checked):$(id).value):""; return {look:$("look").value, dir:S.direct||"", trans:$("trans").value, fx:FX_IDS.filter(id=>$(id).checked).join(","), more:[v("lens"),v("camEnergy"),v("motif"),v("sigTrans"),v("textStyle"),S._paceName||""].join("|")}; }
+function styleSig(){ const v=id=>$(id)?($(id).type==="checkbox"?String($(id).checked):$(id).value):""; return {look:$("look").value, dir:S.direct||"", trans:$("trans").value, fx:FX_IDS.filter(id=>$(id).checked).join(","), more:[v("lens"),v("camEnergy"),v("motif"),v("sigTrans"),v("textStyle"),S._paceName||"",typeof activeRule==="function"?activeRule()||"":""].join("|")}; }
 function currentPrint(){ if(!S.plan) return null; const ep=EP(S.eps[0])||ENDPOINTS[0], w=windowFor(ep), plan=makeExportPlan(ep,w)||S.plan;
   return {shots:planPrint(plan,w,1), style:styleSig(), ep:ep.id, title:smartTitle(), date:today()}; }
 function printSim(a,b){

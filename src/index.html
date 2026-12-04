@@ -122,6 +122,7 @@
               <div class="small" id="lyTapClock"></div>
             </div>
             <label class="check"><input type="checkbox" id="lyricMatch" checked> Match shots to the lyrics</label>
+            <label class="row">Lyrics and shots <select id="lyricMode"><option value="oblique" selected>Suggest what's sung, don't spell it out</option><option value="literal">Show exactly what's sung</option></select></label>
             <label class="check"><input type="checkbox" id="lyricShow"> Show the lyrics on screen</label>
             <div id="lyricsList" class="small"></div>
           </details>
@@ -258,6 +259,9 @@
           <div class="row"><label class="check"><input type="checkbox" id="refOn"> Edit like my reference video</label> <label class="btn quiet">Choose a video you admire<input type="file" id="refFile" accept="video/*" hidden></label> <small id="refInfo"></small></div>
           <div class="row"><label class="check"><input type="checkbox" id="houseOn"> Keep my house style (lettering and ending) in every video</label> <button type="button" id="houseSave" class="ghost">Use the current ones</button> <small id="houseInfo"></small></div>
           <label class="check"><input type="checkbox" id="ownMotif" checked> A returning image from my footage: planted early, back in the middle, closing the video</label>
+          <label class="check"><input type="checkbox" id="noCliche" checked> Steer clear of stock-footage clichés (sunset silhouettes, bokeh, drone sweeps): favour moments only my footage has</label>
+          <label class="check"><input type="checkbox" id="counterOn" checked> One part against the grain: footage that contrasts with the music</label>
+          <label class="row">This video's rule <select id="vidRule"><option value="auto" selected>Do everything deals one</option><option value="off">No rule</option><option value="faces">Hold back faces until the last chorus</option><option value="details">Only details in the verses</option><option value="colour">One colour family</option><option value="still">Still shots until the first chorus</option><option value="sizes">Wides and close-ups only</option></select> <small id="ruleInfo"></small></label>
           <label class="adv check"><input type="checkbox" id="storyOn" checked> Tell a story from start to finish</label>
           <label class="adv row">Story shape
             <select id="storyShape">
