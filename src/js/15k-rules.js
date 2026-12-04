@@ -42,7 +42,7 @@ function activeRule(){ const v=optV("vidRule")||"auto"; if(v==="off") return nul
 function ruleHistory(){ try{ return JSON.parse(localStorage.getItem("beatsplicerRules")||"[]"); }catch(e){ return []; } }
 /* Do everything: one rule for this cut, never one of the last two */
 function dealRule(){ const recent=ruleHistory().slice(-2), ok=Object.keys(RULES).filter(id=>ruleFits(id)), fresh=ok.filter(id=>!recent.includes(id));
-  const pool=fresh.length?fresh:ok; S._ruleId=pool.length?pool[Math.floor(Math.random()*pool.length)]:null; renderRule(); return S._ruleId; }
+  const pool=fresh.length?fresh:ok; S._ruleId=pool.length?weightedPick(pool.map(id=>[id,typeof learnW==="function"?learnW("rule",id):1])):null; renderRule(); return S._ruleId; } /* rules that did well for your viewers come up more */
 function keepRule(){ if(!S._ruleId) return; try{ const h=ruleHistory(); h.push(S._ruleId); localStorage.setItem("beatsplicerRules",JSON.stringify(h.slice(-8))); }catch(e){} }
 function ruleCost(seg,clip,s,ctx){ const r=activeRule(); if(!r||!s) return 0; const t=seg.start+0.01, k=ctx&&ctx.short?0.6:1;
   if(r==="faces"){ const T=lastChorusT(); if(T==null) return 0; const f=faceAt(clip,s); return k*(t<T-0.05?(f?1.6:-0.25):(f?-0.4:0)); }

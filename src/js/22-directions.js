@@ -202,6 +202,7 @@ async function autopilot(){
   if(S.plan){ const ep=S.eps.map(EP).filter(Boolean)[0]; recordUsage(ep?(makeExportPlan(ep,windowFor(ep))||S.plan):S.plan); } refreshExclusion(true); // the edit being replaced counts as a previous version
   const say=t=>{ lines.push(t); out.innerHTML=""; for(const l of lines){ const d=document.createElement("div"); d.textContent="• "+l; out.appendChild(d); } };
   try{
+    { const lp=learnPlan(); if(lp) say(lp); } // which arm of the learning check this cut is, and anything it's trying
     const aiId=[...$("capWith").options].map(o=>o.value).find(v=>PROVIDERS[v]);
     if(aiId && !hasTags()){ status("Reading your footage…"); await readFootage(); }
     say(hasTags()?`Footage read: ${S.clips.filter(c=>c.tags&&c.tags.length).length} clips understood (shot sizes, faces, subject).`:"No AI available to read the footage, so choices use movement, brightness and filming order.");
@@ -239,13 +240,15 @@ async function autopilot(){
     const HS=houseStyle(); if(HS&&$("houseOn").checked){ textPick=HS.text||textPick; if(HS.end!=null) setControl("endStyle",!!HS.end); } // the channel's own lettering and ending
     S._ownPick=Math.random()<0.75*learnW("look","own");
     if($("vidRule")&&$("vidRule").value==="auto"){ const r=dealRule(); say(r?`Rule for this cut: ${RULES[r].name.toLowerCase()}, ${RULES[r].why}.`:"Rule for this cut: none suits this footage and song, so it plays free."); } // a limit forces invention
-    let best=null, tried=0; const seeds=big?2:3;
+    let best=null, tried=0; const seeds=big?2:3, cands=[];
     // restraint: the footage carries the edit; no overlays or zooms layered on top of it
     const restrain=()=>["fxDoodles","fxStrobe","fxGlitch","fxShake","fxMultiply","fxSplit","fxFisheye","fxMirror","fxWash","fxPulse","kb","fxHandheld"].forEach(id=>setControl(id,false));
     for(const d of top){ for(let k=0;k<seeds;k++){ tried++; status(`Trying cut ${tried} of ${top.length*seeds}…`); await new Promise(r=>setTimeout(r,0));
       S.seed=(Math.random()*1e9)|0; S.winPick=k; $("direct").value=d.name; S._hold=true; try{ setDirect(d.name,""); restrain(); setControl("motif",dirId); dress(); }finally{ S._hold=false; } await breathe(); await calibratePaceAsync(); await breathe();
-      const sc=versionScore(); await breathe(); if(!best||sc.total>best.sc.total) best={dir:d.name,snap:snapshot(),sc}; } }
-    S._hold=true; try{ restore(best.snap); $("direct").value=best.dir; S._autoRun=true; try{ setDirect(best.dir,"chosen by Do everything"); }finally{ S._autoRun=false; } }finally{ S._hold=false; } restrain(); setControl("motif",dirId); setControl("look",best.snap.look.look); setControl("textStyle",best.snap.look.textStyle); setControl("sigTrans",sigPick); setControl("pace",best.snap.look.pace); S.seed=best.snap.seed; S.winPick=best.snap.winPick; buildPlan();
+      const sc=versionScore(); await breathe(); const cnd={dir:d.name,snap:snapshot(),sc}; cands.push(cnd); if(!best||sc.total>best.sc.total) best=cnd; } }
+    const applyCand=(c,why)=>{ S._hold=true; try{ restore(c.snap); $("direct").value=c.dir; S._autoRun=true; try{ setDirect(c.dir,why); }finally{ S._autoRun=false; } }finally{ S._hold=false; } restrain(); setControl("motif",dirId); setControl("look",c.snap.look.look); setControl("textStyle",c.snap.look.textStyle); setControl("sigTrans",sigPick); setControl("pace",c.snap.look.pace); S.seed=c.snap.seed; S.winPick=c.snap.winPick; buildPlan(); };
+    { const cp=await criticPick(cands,applyCand); if(cp){ if(cp.best) best=cp.best; if(cp.say) say(cp.say); } } // an AI critic between the two best, when you've switched it on
+    applyCand(best,"chosen by Do everything");
     await breathe(); keepRule();
     try{ const hh=dirHistory(); hh.push({motif:dirId,dir:best.dir,lens:lensKit,look:$("look").value,text:$("textStyle").value,pace:paceName,sig:sigPick,t:Date.now()}); localStorage.setItem("beatsplicerDirections",JSON.stringify(hh.slice(-12))); }catch(e){}
     S.versions.push({...snapshot(),print:currentPrint()}); S.verIdx=S.versions.length-1; renderVersions(); setStyleState(best.dir,"auto",true);
@@ -261,10 +264,11 @@ async function autopilot(){
     await breathe(); S._cur=planState(); S._curJ=JSON.stringify(S._cur.snap); S._lastPush=0;
     if($("autoTitles").checked){ status("Writing titles…"); await writeTitles(!!aiId); say(`Titles written for ${S.eps.length} platform${S.eps.length===1?"":"s"}${aiId?" from your footage":""}.`); }
     else say($("hookText").value.trim()?`Title: “${$("hookText").value.trim()}”.`:"No on-screen title. Type one under the preview if you want one.");
+    { const lc=learningActive()?learnCheckLine():null; if(lc) say(lc); }
     { const L=learned(); if(L&&$("learnOn")&&$("learnOn").checked&&L.n>=2){ const s=learnSummary(L).filter(x=>x.startsWith("Working")); if(s.length) say(`Leaning towards what has kept your viewers (${L.n} Shorts): ${s.map(x=>x.replace("Working: ","").replace(/ \(.*$/,"")).join(", ")}.`); } }
     { const se=S.eps.map(EP).find(e=>e&&e.short); if(se){ windowFor(se); say(S._hookWhy?`The ${se.name} opens on ${S._hookWhy}, so viewers recognise the song in the first second.`:`The ${se.name} opens on the strongest beat it could find. Add the song’s lyrics for an opening on the chorus.`); } }
     await breathe(); renderChecklist();
     status(best.sc.fail?"Settings chosen, but something is blocking export. See the checklist under Where it’s going.":`Your cut is ready. Press play to watch it, or ${$("makeNow").textContent}.`);
   }catch(e){ showError(e,"Do everything"); }
-  finally{ const wasBig=true; S._auto=false; S._quiet=false; S._hold=false; if(wasBig&&S.plan&&!S.running) try{ buildPlan(); }catch(e){} btn.disabled=!S.plan; try{ drawTimeline(); renderStats(); updateButtons(); }catch(e){} }
+  finally{ S._ts=null; const wasBig=true; S._auto=false; S._quiet=false; S._hold=false; if(wasBig&&S.plan&&!S.running) try{ buildPlan(); }catch(e){} btn.disabled=!S.plan; try{ drawTimeline(); renderStats(); updateButtons(); }catch(e){} }
 }
