@@ -110,7 +110,7 @@ function continuityCost(seg,s,ctx){ const p=ctx.prevSm; if(!p||seg.drop||seg._ne
   return c; }
 /* Why a shot was chosen: the strongest few reasons, in words. A lyric or story match can be vetoed. */
 function shotReasons(seg,pick){ const W=pick.why, out=[], c=S.clips[pick.clip], ln=S.lyrics?lyricAt(seg.start+Math.min(0.4,(seg.end-seg.start)/2)):null;
-  if(W.se<-0.12&&ln) out.push({k:-W.se*2,t:`Shows what's sung: “${ln.text}”`,veto:"line",line:ln.text});
+  if(W.se<-0.12&&ln) out.push({k:-W.se*2,t:lyricMode()==="oblique"?`Suggests the words without spelling them out: “${ln.text}”`:`Shows what's sung: “${ln.text}”`,veto:"line",line:ln.text});
   else if(W.ly<-0.2&&ln) out.push({k:-W.ly*1.5,t:`Matches the words: “${ln.text}”`,veto:"line",line:ln.text});
   if(W.ou<-0.3){ const a=(actsFor([0,S.an.duration])||[]).find(x=>seg.start>=x.t0&&seg.start<x.t1), nm=a?(ACTS.find(x=>x[0]===a.key)||[])[1]:null; out.push({k:-W.ou,t:`Fits the story${nm?`: ${String(nm).split(": ").pop()}`:""}`,veto:"story"}); }
   if(W.st<-0.25) out.push({k:-W.st,t:"Right kind of shot for this point in the song"});
@@ -130,6 +130,9 @@ function shotReasons(seg,pick){ const W=pick.why, out=[], c=S.clips[pick.clip], 
   if(W.sm<-0.15) out.push({k:0.35,t:"Follows on from the shot before in what it shows"});
   { const mr=momReason(seg,pick); if(mr) out.push({k:0.5-W.mm,t:mr}); }
   if(W.tr<-0.3){ const tw=treatReason(seg,pick); if(tw) out.push({k:0.4-W.tr,t:tw}); }
+  { const cr=counterReason(seg); if(cr) out.push({k:0.7,t:cr}); }
+  { const cl=clicheReason(W); if(cl) out.push({k:0.3-W.cl,t:cl}); }
+  { const rr=ruleReason(W); if(rr) out.push({k:0.45-W.ru*0.5,t:rr}); }
   if(!out.length) out.push({k:0.1,t:"Keeps the edit varied: this footage isn't used nearby"});
   return out.sort((a,b)=>b.k-a.k).slice(0,3); }
 S.vetoes=S.vetoes||new Set();
@@ -142,6 +145,7 @@ function chooseClip(seg, ctx, exclude){
   const minGap=Math.min(20,Math.max(3,(S.an?S.an.duration:60)/nC*0.5)), jit=new Map();
   let best=null, bestCost=Infinity; const topM=ctx._topM||0, perClip=topM?new Map():null; // the beam asks for the best few clips, not just the best
   const pool=ctx._noPool?null:S._castPool, libN=pool?pool.size:S.clips.length;
+  const ctr=counterAt(seg,ctx), eT=ctr?1-seg.e:seg.e; /* against the grain: loud passages ask for still footage, quiet ones for movement */
   const FZ=fatigue(), shareK=(storyOn()&&hasTags()?0.3:0.55), momOn=FZ.mom.size>0; /* the same for every clip: read once */
   S.clips.forEach((clip,ci)=>{
     if(!clip.samples || clip.off || ci===exclude || isExcluded(ci)) return;
@@ -170,14 +174,14 @@ function chooseClip(seg, ctx, exclude){
         if(room){ if(start<ls-0.05) cost+=2.2; else if(start-ls<1.5) cost-=0.35; } else if(start<ls-0.05) cost+=0.6; }                                   // don't start on a source cut, flash or black frame
       if(clip.kind!=="image"){ for(const x of clip.samples) if((x.cut||x.dark) && x.t>start+0.1 && x.t<start+D-0.1){ cost+=1.5; break; } } // or run through one
       if(clip.wm&&clip.wm.length&&wmBlocked(clip,start,D)) cost+=6; // a watermark that can't be framed out: use other footage
-      if(seg.e>0.7 && (clip.kind==="image" || s.mN<0.2)) cost+=0.35;  // loud moments want movement
-      const W={q:qualityCost(seg,clip,s,ctx), cn:continuityCost(seg,s,ctx), se:seeCost(seg,s,ci), st:storyCost(seg,clip,ci,s,ctx), mo:motifCost(seg,clip,ci,s), ou:outlineCost(seg,clip,ci,s,ctx), ly:lyricCost(seg,clip,ci,s)+vetoCost(seg,ci), pl:placeCost(seg,ci,ctx), rt:retentionCost(seg,clip,s,ctx), om:ownMotifCost(seg,ci,s), nt:noteCost(seg,clip,s), rf:refMotionCost(clip,s), ca:castCost(seg,ci), sm:meaningCost(seg,s,ctx), tr:treatCost(seg,clip,s,ctx), mm:(clip.kind!=="image"?momSpendCost(seg,clip,start,D):0)+(mo?momentCost(seg,clip,mo,start,D):(!window.BS_NO_MOM&&clip._momCuts&&clip._momCuts.some(x=>x>start+0.08&&x<start+D-0.08)?1.2:0)), mc:clip.kind==="image"?0:matchCutCost(seg,clip,ci,start,ctx), share, dcol};
+      if(!ctr && seg.e>0.7 && (clip.kind==="image" || s.mN<0.2)) cost+=0.35;  // loud moments want movement
+      const W={q:qualityCost(seg,clip,s,ctx), cn:continuityCost(seg,s,ctx), se:seeCost(seg,s,ci), st:storyCost(seg,clip,ci,s,ctx), mo:motifCost(seg,clip,ci,s), ou:outlineCost(seg,clip,ci,s,ctx), ly:lyricCost(seg,clip,ci,s)+vetoCost(seg,ci), pl:placeCost(seg,ci,ctx), rt:retentionCost(seg,clip,s,ctx), om:ownMotifCost(seg,ci,s), nt:noteCost(seg,clip,s), rf:refMotionCost(clip,s), ca:castCost(seg,ci), sm:meaningCost(seg,s,ctx), tr:treatCost(seg,clip,s,ctx), cl:clicheCost(seg,clip,s), ru:ruleCost(seg,clip,s,ctx), mm:(clip.kind!=="image"?momSpendCost(seg,clip,start,D):0)+(mo?momentCost(seg,clip,mo,start,D):(!window.BS_NO_MOM&&clip._momCuts&&clip._momCuts.some(x=>x>start+0.08&&x<start+D-0.08)?1.2:0)), mc:clip.kind==="image"?0:matchCutCost(seg,clip,ci,start,ctx), share, dcol};
       cost+=tasteSum(W)+fbc; // each judgement weighted by what your blind picks have taught (all 1 until then)
       { const raw=clip.kind==="image"?0:(s.motion||0), still=Math.max(0,1-raw/1.2); // only genuinely still footage is penalised; any real motion is welcome
         if(ctx.short) cost+=1.6*still+(clip.kind==="image"?0.6+Math.max(0,D-1)*0.8:0);  // short-form lives on movement; a still never holds long
-        else if(seg.e>0.6) cost+=0.5*still;
+        else if(seg.e>0.6&&!ctr) cost+=0.5*still;
         if(seg._take) cost+=0.9*still+(clip.kind==="image"?1:0)+(fits?0:2); } // a long take needs footage that moves and runs long enough
-      if(mode!=="beat") cost+=0.8*Math.abs(s.mN-seg.e);
+      if(mode!=="beat") cost+=(ctr?1.2:0.8)*Math.abs(s.mN-eT);
       if(mode==="mood") cost+=0.7*Math.abs(s.bN-seg.c);
       if(!fits) cost+=2;
       const ri=Math.max(ctx.recent.lastIndexOf(ci),(ctx.recentF||[]).lastIndexOf(fm)); if(ri>=0){ const ago=ctx.recent.length-ri; cost+= ago<=1?3:1.8/ago; } // a look-alike of a recent shot counts as a repeat
@@ -209,7 +213,7 @@ function buildPlan(){ S._planGen=(S._planGen||0)+1; refreshExclusion(); refreshF
     if(c && (c.kind==="image" || next+D<c.dur-0.05)){ segs[i].clip=p.clip; segs[i].src=c.kind==="image"?0:next; segs[i]._pattern=true; } }
   applyRefrain(segs); advanceClips(segs); assignFocus(segs); assignReverse(segs,typeof short!=="undefined"?short:false); restrainMoves(segs); actionAlign(segs); assignCamera(segs,typeof short!=="undefined"?short:false);
   applyLocks(segs); fitFootage(segs); if(S.sel!=null && !segs[S.sel]) S.sel=null;
-  S.plan=segs; assignTransitions(); try{ renderCollBar(); renderTreatment(); }catch(e){} clearTimeout(S._actT); S._actT=setTimeout(()=>measureAction().catch(()=>{}),3000); drawTimeline(); renderStats(); updateButtons(); saveProjectSoon(); if(S.sel!=null) showShot(S.sel);
+  S.plan=segs; assignTransitions(); try{ renderCollBar(); renderTreatment(); renderRule(); }catch(e){} clearTimeout(S._actT); S._actT=setTimeout(()=>measureAction().catch(()=>{}),3000); drawTimeline(); renderStats(); updateButtons(); saveProjectSoon(); if(S.sel!=null) showShot(S.sel);
 }
 /* A clip that comes back never shows the same frames twice: each return carries on forward from its last use, or,
    when the clip has no room left ahead, steps back before its first. Refrains and bookends return to the same clip and

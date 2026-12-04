@@ -42,12 +42,12 @@ function lyricAt(t){ const L=S.lyrics; if(!L) return null; let lo=0,hi=L.lines.l
 function lyricCost(seg,clip,ci,s){
   if(!S.lyrics||!$("lyricMatch").checked) return 0; const l=lyricAt(seg.start+Math.min(0.4,(seg.end-seg.start)/2)); if(!l||!l.img) return 0; const I=l.img; let cost=0;
   const boarded=outlineOn()&&S.outline.board&&S.outline.board[lyKey(l.text)]; if(boarded) return 0.5*lyricCostBase(I,clip,s);
-  return lyricCostBase(I,clip,s); }
-function lyricCostBase(I,clip,s){ let cost=0;
+  return lyricCostBase(I,clip,s,lyricMode()==="oblique"?0.5:1); } /* oblique: the same world (scene, characters) still counts in full, literal word matches for half */
+function lyricCostBase(I,clip,s,wf=1){ let cost=0;
   const sc=scenesAt(clip,s.t); if(I.scenes&&I.scenes.length&&sc.length) cost+=sc.some(x=>I.scenes.includes(x))?-0.55:0.25;
   if(I.types&&I.types.length){ const L=CAST(), ty=charsAt(clip,s.t).map(id=>{ const x=L.find(k=>k.id===id); return x&&x.type; }).filter(Boolean); if(ty.some(x=>I.types.includes(x))) cost-=0.6; }
   if(I.words&&I.words.length){ const tg=tagAt(clip,s.t), txt=((tg&&Math.abs(tg.t-s.t)<2.5)?`${tg.subj||""} ${tg.setting||""} ${(tg.chars||[]).map(castLabel).join(" ")}`:"")+" "+charsAt(clip,s.t).map(castLabel).join(" ");
-    if(txt.trim()){ const T=txt.toLowerCase(); if(I.words.some(w=>T.includes(w)||(w.length>5&&T.includes(w.slice(0,-1))))) cost-=0.45; } }
+    if(txt.trim()){ const T=txt.toLowerCase(); if(I.words.some(w=>T.includes(w)||(w.length>5&&T.includes(w.slice(0,-1))))) cost-=0.45*wf; } }
   if(I.shot){ const tg=tagAt(clip,s.t); if(tg&&tg.scale!=null&&Math.abs(tg.t-s.t)<2.5) cost+=0.12*Math.abs(tg.scale-SHOT_SCALE[I.shot]); }
   return cost; }
 /* compact layout: one step open at a time, closed steps say where things stand, the preview screen shows a frame of the edit */
