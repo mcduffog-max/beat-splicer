@@ -272,3 +272,23 @@ Comments include "AI slop" twice; some Shorts carry claims.
   strings (rules, learning-check lines, against-the-grain reasons) are not translated yet: they fall back to English.
 - **New idea chip retired** (3 takes covers it); the hidden button remains for Make another and the API.
 - **Flaky test fixed**: "no frames shown twice" now waits for background jobs, which rebuilt the plan mid-check.
+
+## In the Air Tonight review: beat at 48 kHz, chosen-section start, same-picture cuts (12 Dec 2026, evening)
+Paul's two Shorts (both from the frame-exact MP4 engine, `mp4-muxer` in the file) had 0 of 16 / 0 of 17 cuts within 50 ms
+of the beat; most landed ~250-300 ms late, i.e. on the "and". Audio was a clean slice of the song.
+- **Cause: the beat analysis depended on the decode rate.** `analyzeAudio` halved 44.1 kHz to 22,050 Hz but 48 kHz (what
+  phones decode at) to 24,000 Hz; the frame timing moved enough to flip the tempo octave: In the Air Tonight read 94.7 BPM
+  at 44.1 kHz and 185.9 BPM at 48 kHz, with half the "beats" on the off-beat. Desktop tests never saw it. Now everything
+  is resampled to 22,050 Hz first (box average + linear interpolation; 44.1 kHz input gives exactly the old samples).
+  Results carry `anV:2`; `loadAudio` re-counts a saved analysis without it. work/srcheck.py: five songs, 44.1 vs 48 kHz,
+  same BPM and beat count, worst beat gap ≤ 46 ms.
+- **Chosen-section Shorts start on a beat.** `_shortAt` used to stay where it was if no beat was within 0.25 s; Paul's
+  starts (3:56.0, 4:23.8) were ~0.26-0.28 s past a beat (lyric-timed sections start on the voice). Now: a downbeat within
+  0.3 s, else the nearest beat.
+- **Same picture from another file** (`matchCutCost`): two clips whose fingerprints match in layout and colour
+  (`fpDist` cd ≤ 10, hd ≤ 10) next to each other cost +1.6, for stills too. Before, AI takes made from one image counted
+  as different families and could even earn the match-cut reward; A had four such stutters. work/samelook.py.
+- Picks in Paul's Shorts also missed the song's moment: the drum entry at ~3:40 (loudness +8 dB). The automatic window
+  finds it (219.3 s in a reproduction); both of Paul's started later, in the steady outro groove.
+- "No frames shown twice" still fails rarely (1 in 3 here): a real overlap in the export between a split opener (`_third`)
+  and a later shot of the same clip. To fix.

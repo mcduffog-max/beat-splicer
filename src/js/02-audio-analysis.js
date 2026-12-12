@@ -14,10 +14,15 @@ function fft(re,im){
 
 async function analyzeAudio(buf, onProg, opt){ opt=opt||{};
   const sr0=buf.sampleRate, ch=buf.numberOfChannels;
-  const step=sr0>=44100?2:1, sr=sr0/step, n=Math.floor(buf.length/step);
+  /* Always analysed at 22,050 Hz, whatever rate the device decoded at. Phones decode at 48 kHz, and at that rate the frame
+     timing shifted enough to flip close calls: In the Air Tonight read as 186 BPM with half its beats on the "and" (Dec 2026),
+     while computers (44.1 kHz) read it right at 95. Same song, same beats, on every device now. */
+  const sr=22050, ratio=sr0/sr, n=Math.floor(buf.length/ratio);
   const chans=[]; for(let c=0;c<ch;c++) chans.push(buf.getChannelData(c));
-  const x=new Float32Array(n);
-  for(let i=0;i<n;i++){ let s=0; for(const c of chans){ s+=c[i*step]; if(step===2) s+=c[i*step+1]||0; } x[i]=s/(ch*step); }
+  const x=new Float32Array(n), box=Math.max(1,Math.round(ratio)); // a box average over the source samples each output sample covers (the low-pass), then linear interpolation
+  for(let i=0;i<n;i++){ const pos=i*ratio, i0=Math.floor(pos), fr0=pos-i0; let s=0, k=0;
+    for(let j=0;j<box;j++){ const a=i0+j; if(a+1>=buf.length) break; for(const c of chans){ s+=c[a]*(1-fr0)+c[a+1]*fr0; } k++; }
+    x[i]=k?s/(ch*k):0; }
 
   const N=1024,H=512,T=Math.max(1,Math.floor((n-N)/H)+1);
   const win=new Float32Array(N); for(let i=0;i<N;i++) win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
@@ -217,6 +222,6 @@ async function analyzeAudio(buf, onProg, opt){ opt=opt||{};
   { const s=[...halfHit].sort((a,b)=>a-b), med=s[Math.floor(s.length/2)]||1; for(let i=0;i<halfHit.length;i++) halfHit[i]/=med*2.5||1; }
   const feel={meter, swing, halftime, four, free:free?free.kind:null, conf:+beatConf.toFixed(2)};
   feel.label=free?(free.kind==="beatless"?"no steady beat (ambient)":"free time (rubato)"):[meter===3?"3/4":"4/4", four?"four-on-the-floor":halftime?"half-time feel":null, swing>0.5?`swung (${Math.round(swing*100)}%)`:null].filter(Boolean).join(", ");
-  return { tempoX:opt.x||1, bpm, beats, down, meter, swing, feel, freeEvents:free?free.events:null, E:Es, Eraw:E, C, duration:dur, peaks, lufs, centroid:cn?cs/cn:2000, halfHit };
+  return { anV:2, tempoX:opt.x||1, bpm, beats, down, meter, swing, feel, freeEvents:free?free.events:null, E:Es, Eraw:E, C, duration:dur, peaks, lufs, centroid:cn?cs/cn:2000, halfHit };
 }
 

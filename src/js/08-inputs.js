@@ -47,7 +47,7 @@ async function applySongVersion(){
   catch(e){ status("Couldn’t make that version of the song.",true); }
   finally{ $("prog").hidden=true; }
 }
-async function loadAudio(file,cachedAn){
+async function loadAudio(file,cachedAn){ if(cachedAn&&!(cachedAn.anV>=2)) cachedAn=null; // saved before every device analysed at one rate: count the beat again
   if(!cachedAn&&S._waitSong&&file&&file.name===S._waitSong.name){ cachedAn=S._waitSong.an; } S._waitSong=null; // the song a restored project was waiting for
   if(!file) return;
   stopRun(); stopListen();

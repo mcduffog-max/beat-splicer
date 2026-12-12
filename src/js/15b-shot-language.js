@@ -39,8 +39,12 @@ function fpAt(c,t){ const F=c.fp; if(!F||!F.length) return null; if(F.length<3||
   let k=0; for(let i=1;i<3;i++) if(Math.abs(T[i]-t)<Math.abs(T[k]-t)) k=i; return Math.abs(T[k]-t)<2.5?F[k]:null; }
 function hashSim(a,b){ if(!a||!b||a.length!==b.length) return 0; let s=0; for(let i=0;i<a.length;i++) if(a[i]===b[i]) s++; return s/a.length; }
 /* a different shot whose shapes line up with where the last one ended */
-function matchCutCost(seg,clip,ci,start,ctx){ if(!ctx.prevFp||seg.drop||seg.build||!optV("matchCuts")) return 0; if(ctx.lastMatch!=null&&seg.start-ctx.lastMatch<8) return 0;
-  if(famOf(ci)===ctx.prevFam) return 0; const fp=fpAt(clip,start); if(!fp) return 0; const sim=hashSim(fp.hash,ctx.prevFp.hash); if(sim<0.8) return 0;
+function matchCutCost(seg,clip,ci,start,ctx){ if(!ctx.prevFp) return 0; const fp=fpAt(clip,start);
+  /* the same picture as the shot before, from a different file (AI generators make several takes from one image, phones
+     keep bursts): the cut reads as a stutter, not a match cut. Same layout AND same colours = the same picture. */
+  if(fp&&fp.grid&&ctx.prevFp.grid){ const d=fpDist(fp,ctx.prevFp); if(d.cd<=10&&d.hd<=10) return 1.6; }
+  if(seg.drop||seg.build||!optV("matchCuts")) return 0; if(ctx.lastMatch!=null&&seg.start-ctx.lastMatch<8) return 0;
+  if(famOf(ci)===ctx.prevFam) return 0; if(!fp) return 0; const sim=hashSim(fp.hash,ctx.prevFp.hash); if(sim<0.8) return 0;
   return -0.15-0.4*(sim-0.8)/0.2; }
 function shotLangNote(ctx,seg,clip,src){ const c=S.clips[clip]; if(!c) return; const sec=secIdx(seg.start);
   if(sec!==ctx.plSec){ ctx.plSec=sec; ctx.plRun=0; } if(c._place!=null&&c._place===ctx.plPlace) ctx.plRun++; else { ctx.plPlace=c._place; ctx.plRun=1; }
