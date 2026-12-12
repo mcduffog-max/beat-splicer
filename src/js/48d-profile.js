@@ -26,7 +26,16 @@ async function setMePhoto(file){ const anim=/^image\/(gif|webp|apng)$/i.test(fil
     else if(anim) status("That GIF is over 8 MB, so its first frame is used as your photo. A smaller GIF will keep moving.");
     meSave(); renderMe(); }
   catch(e){ status("Couldn't read that photo. Try a JPEG, PNG or GIF.",true); } }
-$("meBtn").onclick=()=>{ const b=$("meBox"); b.hidden=!b.hidden; if(!b.hidden){ $("meName").value=ME.name||""; renderMe(); if(!ME.name) $("meName").focus(); } };
+$("meBtn").onclick=()=>{ const b=$("meBox"); b.hidden=!b.hidden; if(!b.hidden){ $("meName").value=ME.name||""; renderMe(); renderMeBuild(); if(!ME.name) $("meName").focus(); } };
+/* which version is running, so "is my phone on the latest?" has an answer: the Android build number, and the latest one
+   when the app has checked; on the website, the date and commit the page was built from */
+async function renderMeBuild(){ const el=$("meBuild"); if(!el) return; const stamp=String(BUILD).replace(/^dev$/,"");
+  if(!NATIVE){ el.textContent=t("This version: website")+(stamp?" · "+stamp:""); return; }
+  let have=null; try{ have=+(await NP("AppUpdate").info()).versionCode||null; }catch(e){}
+  const u=S._appUpd, latest=u&&u.latest>0?u.latest:null;
+  el.textContent=(have?t(`This version: Android app build ${have}`):t("This version: Android app"))+(latest?(latest>have?" · "+t(`build ${latest} is ready`):" · "+t("up to date")):"")+(stamp?" · "+stamp:"");
+  $("meUpd").hidden=false; }
+$("meUpd").onclick=async()=>{ const b=$("meUpd"); b.disabled=true; try{ const i=await appUpdateCheck(false); if(i&&i.latest>i.have) await appUpdateNow(); }finally{ b.disabled=false; renderMeBuild(); } };
 $("meClose").onclick=()=>{ $("meBox").hidden=true; };
 $("meFile").onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=""; if(f) setMePhoto(f); };
 $("meNoImg").onclick=()=>{ delete ME.img; delete ME.anim; meAnimDrop(); meSave(); renderMe(); };

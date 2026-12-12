@@ -76,11 +76,17 @@ function wmCatchUp(){ if(S._wmQ||!$("wmAvoid").checked) return; const todo=S.cli
    64-bit structure hash) used to spot near-duplicate clips such as variants of one AI prompt */
 function frameFeatures(d,L,w,h){
   let r=0,g=0,b=0; for(let i=0;i<d.length;i+=4){ r+=d[i]; g+=d[i+1]; b+=d[i+2]; } const n=d.length/4; const col=[Math.round(r/n),Math.round(g/n),Math.round(b/n)];
-  let lap=0,cnt=0; for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const i=y*w+x; lap+=Math.abs(4*L[i]-L[i-1]-L[i+1]-L[i-w]-L[i+w]); cnt++; }
+  let lap=0,cnt=0,lapT=0,cntT=0; const yT=Math.floor(h/3); for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const i=y*w+x, a=Math.abs(4*L[i]-L[i-1]-L[i+1]-L[i-w]-L[i+w]); lap+=a; cnt++; if(y<yT){ lapT+=a; cntT++; } }
+  // how colourful (Hasler-Süsstrunk), how busy the top third is (where the opening title sits), and whether the picture has a flat border round it
+  let sRG=0,sYB=0,qRG=0,qYB=0; for(let i=0;i<d.length;i+=4){ const rg=d[i]-d[i+1], yb=(d[i]+d[i+1])/2-d[i+2]; sRG+=rg; sYB+=yb; qRG+=rg*rg; qYB+=yb*yb; }
+  const mRG=sRG/n, mYB=sYB/n, sat=Math.round(Math.sqrt(Math.max(0,qRG/n-mRG*mRG)+Math.max(0,qYB/n-mYB*mYB))+0.3*Math.sqrt(mRG*mRG+mYB*mYB));
+  const band=(x0,x1,y0,y1)=>{ let m=0,q=0,k=0; for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++){ const v=L[y*w+x]; m+=v; q+=v*v; k++; } m/=k; return {m,sd:Math.sqrt(Math.max(0,q/k-m*m))}; };
+  const bw=Math.max(2,Math.round(w*0.04)), bh=Math.max(2,Math.round(h*0.04)), ins=band(bw*2,w-bw*2,bh*2,h-bh*2);
+  const edges=[band(0,w,0,bh),band(0,w,h-bh,h),band(0,bw,0,h),band(w-bw,w,0,h)], flat=edges.filter(e=>e.sd<6&&Math.abs(e.m-ins.m)>18).length;
   const grid=[]; for(let gy=0;gy<7;gy++) for(let gx=0;gx<12;gx++){ let R=0,G=0,B=0,k=0; for(let y=Math.floor(gy*h/7);y<Math.floor((gy+1)*h/7);y++) for(let x=Math.floor(gx*w/12);x<Math.floor((gx+1)*w/12);x++){ const i=(y*w+x)*4; R+=d[i]; G+=d[i+1]; B+=d[i+2]; k++; } grid.push(Math.round(R/k),Math.round(G/k),Math.round(B/k)); }
   const s=[]; for(let gy=0;gy<8;gy++) for(let gx=0;gx<9;gx++){ let v=0,k=0; for(let y=Math.floor(gy*h/8);y<Math.floor((gy+1)*h/8);y++) for(let x=Math.floor(gx*w/9);x<Math.floor((gx+1)*w/9);x++){ v+=L[y*w+x]; k++; } s.push(v/k); }
   let hash=""; for(let gy=0;gy<8;gy++) for(let gx=0;gx<8;gx++) hash+=s[gy*9+gx]<s[gy*9+gx+1]?"1":"0";
-  return {col, sharp:lap/cnt, fp:{grid,hash}};
+  return {col, sharp:lap/cnt, sat, topBusy:cntT?+(lapT/cntT).toFixed(1):0, border:flat>=2, fp:{grid,hash}};
 }
 async function analyzeImage(file){
   const url=URL.createObjectURL(file), img=new Image(); img.decoding="async"; img.src=url;
@@ -92,7 +98,7 @@ async function analyzeImage(file){
   const bright=b/(d.length/16);
   const sc=document.createElement("canvas"); sc.width=96; sc.height=54; const sgx=sc.getContext("2d",{willReadFrequently:true}); sgx.drawImage(img,0,0,96,54);
   const sd=sgx.getImageData(0,0,96,54).data, SL=new Float32Array(96*54); for(let i=0;i<SL.length;i++) SL[i]=0.299*sd[i*4]+0.587*sd[i*4+1]+0.114*sd[i*4+2]; const ff=frameFeatures(sd,SL,96,54);
-  return { name:file.name, url, kind:"image", img, dur:3600, samples:[{t:0,motion:null,bright,col:ff.col,sharp:ff.sharp}], thumb:tc.toDataURL("image/jpeg",0.72), w:vw, h:vh, crop:{t:0,b:0,l:0,r:0}, fp:[ff.fp] };
+  return { name:file.name, url, kind:"image", img, dur:3600, samples:[{t:0,motion:null,bright,col:ff.col,sharp:ff.sharp,sat:ff.sat,topBusy:ff.topBusy,border:ff.border||undefined}], thumb:tc.toDataURL("image/jpeg",0.72), w:vw, h:vh, crop:{t:0,b:0,l:0,r:0}, fp:[ff.fp] };
 }
 function normaliseClips(){
   const all=[]; S.clips.forEach(c=>c.samples&&c.samples.forEach(s=>all.push(s)));

@@ -59,7 +59,7 @@ async function analyzeClipOnce(file){
     const mm=m/A.length, qq=q/A.length, bb=b/A.length;
     // movement over half a second on a sharper thumbnail, so slow real motion (a drifting camera, a turning head) counts;
     // a huge change within 0.15 s is a cut or flash inside the source
-    samples.push({t, motion:mm, bright:bb, cut:qq>38, dark:bb<12, col:fa.col, sharp:fa.sharp, ...flowOf(A,C,96,54)});
+    samples.push({t, motion:mm, bright:bb, cut:qq>38, dark:bb<12, col:fa.col, sharp:fa.sharp, sat:fa.sat, topBusy:fa.topBusy, border:fa.border||undefined, ...flowOf(A,C,96,54)});
   }
   await seekTo(v,Math.min(dur*0.4,dur-0.1));
   const vw=v.videoWidth||16, vh=v.videoHeight||9, tc=document.createElement("canvas");

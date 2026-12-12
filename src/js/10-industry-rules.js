@@ -9,10 +9,28 @@ function heroPick(D,needLead,ep){
       let start=s.t;
       if(c.kind!=="image"){ if(c.dur<D+0.1) continue; start=Math.min(s.t,c.dur-D-0.05); if(needLead){ if(c.dur>=needLead+D+0.05) start=Math.max(start,needLead); else continue; } }
       const tg=tagAt(c,s.t); const sc=(c.kind==="image"?0.2:(s.mN||0))*0.5+Math.min(1,(c.kind==="image"?0:s.motion||0)/4)*0.5+(s.bN||0)*0.25+(tg&&tg.faces&&tg.scale>=3?0.3:0); // moving, bright, and a face if we know of one
-      cands.push({clip:ci,src:start,sc:sc+resK(c)+shK(s)-0.5*Math.min(2,fatigue().open.get(clipKey(ci))||0)-0.25*Math.min(2,fatigue().clip.get(clipKey(ci))||0)}); } });
+      const cl=openClean(s,c,ep);
+      cands.push({clip:ci,src:start,why:cl.why,sc:sc*(ep&&ep.short?0.7:1)+cl.k+resK(c)+shK(s)-0.5*Math.min(2,fatigue().open.get(clipKey(ci))||0)-0.25*Math.min(2,fatigue().clip.get(clipKey(ci))||0)}); } });
   cands.sort((a,b)=>b.sc-a.sc); const top=[]; for(const c of cands){ if(!top.some(t=>t.clip===c.clip)) top.push(c); if(top.length>=3) break; }
-  return top.length?top[Math.floor(rng(S.seed*7+3)()*top.length)]:null;
+  const pk=top.length?top[Math.floor(rng(S.seed*7+3)()*top.length)]:null; S._openWhy=pk?pk.why:null; return pk;
 }
+/* The opening frame decides whether a Short gets watched: on the channel's own numbers (Dec 2026) about 60% swiped away, almost
+   all in the first second, and the ones people stayed for opened on a clean, calm picture with the title easy to read, while the
+   worst opened on a busy, saturated close-up inside a border. So for Shorts the opener leans towards a clean frame: no flat border,
+   not the most colourful or busiest picture in the library, and a quiet top third when there's opening text to read over it.
+   It's a nudge, not a rule: the library medians set the scale, and frames analysed before these measures existed score neutral. */
+var OPEN_MED=null;
+function openMedians(){ const sat=[],top=[]; S.clips.forEach(c=>{ if(c.samples) c.samples.forEach(s=>{ if(s.sat>0) sat.push(s.sat); if(s.topBusy>0) top.push(s.topBusy); }); });
+  const md=a=>{ if(!a.length) return 0; a.sort((x,y)=>x-y); return a[a.length>>1]; }; return {sat:md(sat),top:md(top),n:sat.length}; }
+function openClean(s,c,ep){ if(!ep||!ep.short) return {k:0,why:null};
+  if(!OPEN_MED||OPEN_MED.n!==S.clips.reduce((a,x)=>a+(x.samples?x.samples.filter(y=>y.sat>0).length:0),0)) OPEN_MED=openMedians();
+  const M=OPEN_MED, clamp=v=>Math.max(-1,Math.min(1.5,v)); let k=0; const why=[];
+  if(s.border){ k-=0.6; why.push("border"); }
+  if(M.sat&&s.sat>0){ const r=clamp(s.sat/M.sat-1); k-=0.35*Math.max(0,r)-0.15*Math.max(0,-r); if(r>0.5) why.push("very colourful"); else if(r<-0.3) why.push("calm colour"); }
+  const hasText=(()=>{ try{ return !!titleFor(ep).hook; }catch(e){ return true; } })();
+  if(hasText&&M.top&&s.topBusy>0){ const r=clamp(s.topBusy/M.top-1); k-=0.3*Math.max(0,r)-0.15*Math.max(0,-r); if(r>0.5) why.push("busy behind the title"); else if(r<-0.3) why.push("clear space for the title"); }
+  const mo=c.kind==="image"?0:(s.motion||0); if(mo>5) k-=0.15*Math.min(1,(mo-5)/5); // some movement holds the eye; a frantic first frame reads as noise
+  return {k,why:why.length?why.join(", "):null}; }
 function splitSeg(seg,maxLen){
   const B=S.an.beats, out=[]; let st=seg.start;
   while(seg.end-st>maxLen+0.05){
