@@ -15,7 +15,7 @@ async function runDiagnostics(){
   try{ const c=document.createElement("canvas"); add("Graphics (WebGL)",c.getContext("webgl2")?"WebGL 2":c.getContext("webgl")?"WebGL 1":"NO"); }catch(e){ add("Graphics (WebGL)","NO"); }
   const dec=async(codec,w,h)=>{ try{ return (await VideoDecoder.isConfigSupported({codec,codedWidth:w,codedHeight:h})).supported?"yes":"no"; }catch(e){ return "no"; } };
   if(typeof VideoDecoder!=="undefined") add("Can read video",`H.264 1080p ${await dec("avc1.640028",1920,1080)}, H.264 4K ${await dec("avc1.640033",3840,2160)}, HEVC (iPhone) ${await dec("hev1.1.6.L120.90",1920,1080)}, VP9 ${await dec("vp09.00.40.08",1920,1080)}, AV1 ${await dec("av01.0.08M.08",1920,1080)}`);
-  const W=S.wc||{}; add("Frame-accurate export",[W.mp4?`MP4 (${W.mp4.v})`:"", W.webm?`WebM (${W.webm.v})`:""].filter(Boolean).join(", ")||"NOT available: standard recording only");
+  const W=S.wc||{}; add("Frame-accurate export",[W.mp4?`MP4 (${W.mp4.v})`:"", W.webm?`WebM (${W.webm.v})`:""].filter(Boolean).join(", ")+(W.mp4&&W.mp4.hw?" (software H.264)":"")+(W.mp4&&W.mp4.a==="opus"?" (Opus sound)":"")+(W.why&&W.why.length?" · "+W.why.join(", "):"")||"NOT available: standard recording only");
   try{ add("Standard recording",pickMime()||"none"); }catch(e){}
   { const eng=chooseEngine(); add("Export engine in use",eng?`frame-accurate ${eng.kind.toUpperCase()}`:"standard real-time recording (tab must stay visible)"); }
   show(); add(""); add("YOUR PROJECT");

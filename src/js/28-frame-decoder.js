@@ -202,25 +202,32 @@ function loadScript(src){ if(_scripts.has(src)) return _scripts.get(src);
 S.wc=null;
 async function detectEngine(){
   if(typeof VideoEncoder==="undefined"||typeof AudioEncoder==="undefined"||typeof VideoFrame==="undefined"||typeof AudioData==="undefined") return null;
-  const vs=async(c,w,h)=>{ try{ return (await VideoEncoder.isConfigSupported({codec:c,width:w,height:h,bitrate:12e6,framerate:30,...(c.startsWith("avc")?{avc:{format:"avc"}}:{})})).supported; }catch(e){ return false; } };
+  const vs=async(c,w,h,hw)=>{ try{ return (await VideoEncoder.isConfigSupported({codec:c,width:w,height:h,bitrate:12e6,framerate:30,...(hw?{hardwareAcceleration:hw}:{}),...(c.startsWith("avc")?{avc:{format:"avc"}}:{})})).supported; }catch(e){ return false; } };
   const as=async c=>{ try{ return (await AudioEncoder.isConfigSupported({codec:c,sampleRate:48000,numberOfChannels:2,bitrate:256000})).supported; }catch(e){ return false; } };
-  const out={};
-  if(await as("mp4a.40.2")) for(const v of ["avc1.640028","avc1.4d0028","avc1.42e028"]) if(await vs(v,1080,1920) && await vs(v,1920,1080)){ out.mp4={kind:"mp4",v,a:"mp4a.40.2",ext:"mp4"}; break; }
-  if(await as("opus")) for(const v of ["vp09.00.40.08","vp8"]) if(await vs(v,1080,1920) && await vs(v,1920,1080)){ out.webm={kind:"webm",v,a:"opus",ext:"webm"}; break; }
+  const out={why:[]};
+  /* MP4 wherever the browser can make it. Some Windows PCs refuse level 4.0 at 1080×1920 on the graphics chip but take a
+     higher level, or Chrome's own software encoder; and where AAC can't be encoded, Opus goes in the MP4 (YouTube takes it).
+     Without this, those PCs fell back to real-time recording: 4-19 fps, about 1 Mbps (Paul's PC, Dec 2026). */
+  const aac=await as("mp4a.40.2"), opus=await as("opus"); if(!aac) out.why.push("no AAC encoder"); if(!opus) out.why.push("no Opus encoder");
+  const AVC=["avc1.640028","avc1.64002a","avc1.640032","avc1.640033","avc1.4d0028","avc1.4d0032","avc1.42e028","avc1.42e032"];
+  if(aac||opus) outer: for(const hw of [null,"prefer-software"]) for(const v of AVC) if(await vs(v,1080,1920,hw) && await vs(v,1920,1080,hw)){ out.mp4={kind:"mp4",v,a:aac?"mp4a.40.2":"opus",ext:"mp4",hw}; break outer; }
+  if(!out.mp4) out.why.push("no H.264 encoder for 1080×1920");
+  if(opus) for(const v of ["vp09.00.40.08","vp8"]) if(await vs(v,1080,1920) && await vs(v,1920,1080)){ out.webm={kind:"webm",v,a:"opus",ext:"webm"}; break; }
   return out;
 }
+/* Frame-accurate always beats real-time recording: on a busy computer the recorder drops frames and the browser picks its
+   own (low) bitrate. So Automatic takes frame-accurate MP4, then frame-accurate WebM, and records in real time only when
+   neither exists. "Most compatible" still forces the recorder. */
 function chooseEngine(){
-  const pref=$("engine").value, W=S.wc||{}, recMp4=pickMime().includes("mp4");
+  const pref=$("engine").value, W=S.wc||{};
   if(pref==="compat") return null;
-  if(W.mp4) return W.mp4;
-  if(pref==="exact") return W.webm||null;
-  return recMp4 ? null : (W.webm||null);
+  return W.mp4||W.webm||null;
 }
 function engineNote(){
   const W=S.wc||{}, e=chooseEngine();
   $("engineNote").textContent = e&&e.kind==="mp4" ? "Frame-accurate MP4: every cut lands exactly on its beat, starting on the first frame."
     : e ? "Frame-accurate WebM: exact timing. YouTube accepts WebM; convert to MP4 for Instagram and TikTok, or choose Most compatible."
-    : W.webm ? "Standard MP4 recording, self-calibrating on this computer. Frame-accurate WebM is available if you prefer exact timing."
+    : W.webm ? "Standard MP4 recording, chosen in the settings. Frame-accurate WebM is available on this computer: exact timing and full quality."
     : "Standard recording, self-calibrating on this computer. For frame-accurate MP4, use Chrome or Edge on Windows or Mac.";
 }
 S.clipAudio={};
@@ -297,7 +304,7 @@ function streamSink(){
   };
 }
 function makeMuxer(eng,ep,sink){
-  if(eng.kind==="mp4") return new Mp4Muxer.Muxer({target:new Mp4Muxer.StreamTarget({onData:(d,p)=>sink.onData(d,p),chunked:true,chunkSize:4<<20}), video:{codec:"avc",width:ep.w,height:ep.h,frameRate:ep.fps}, audio:{codec:"aac",numberOfChannels:2,sampleRate:48000}, fastStart:false, firstTimestampBehavior:"offset"});
+  if(eng.kind==="mp4") return new Mp4Muxer.Muxer({target:new Mp4Muxer.StreamTarget({onData:(d,p)=>sink.onData(d,p),chunked:true,chunkSize:4<<20}), video:{codec:"avc",width:ep.w,height:ep.h,frameRate:ep.fps}, audio:{codec:eng.a==="opus"?"opus":"aac",numberOfChannels:2,sampleRate:48000}, fastStart:false, firstTimestampBehavior:"offset"});
   return new WebMMuxer.Muxer({target:new WebMMuxer.StreamTarget({onData:(d,p)=>sink.onData(d,p),chunked:true,chunkSize:4<<20}), video:{codec:eng.v==="vp8"?"V_VP8":"V_VP9",width:ep.w,height:ep.h,frameRate:ep.fps}, audio:{codec:"A_OPUS",numberOfChannels:2,sampleRate:48000}, firstTimestampBehavior:"offset"});
 }
 

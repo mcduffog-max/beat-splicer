@@ -34,7 +34,7 @@ async def main():
         # B. export
         await pg.evaluate("S.eps=['shorts']; buildEndpointUI(); $('engine').value='exact'; 0")
         await pg.click("#render"); await pg.wait_for_function("$('status').textContent.startsWith('Done') || $('status').classList.contains('err')", timeout=900000)
-        chk=await pg.evaluate("S.results[0]&&S.results[0].check&&[S.results[0].check.ok,(S.results[0].check.shots||[]).join('/')]")
+        chk=await pg.evaluate("S.results[0]&&S.results[0].check&&[S.results[0].check.ok,(S.results[0].check.shots||[]).join('/')]") or await pg.evaluate("[$('status').textContent,(S.lastError||'').slice(0,300)]")
         ok("Export a Short and pass the frame check", chk and chk[0], str(chk))
         # C. Do everything
         await pg.evaluate("closeFinish()")  # the finish screen opens after an export

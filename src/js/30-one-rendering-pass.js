@@ -14,7 +14,7 @@ async function runPass(outs,win,record,planArg){
         const flushAudio=ts=>{ while(o.ai<o.aq.length && o.aq[o.ai][0].timestamp<=ts){ const [c,m]=o.aq[o.ai++]; o.mux.addAudioChunk(c,m); } };
         o.flushAudio=flushAudio;
         o.venc=new VideoEncoder({output:(c,m)=>{ flushAudio(c.timestamp); o.mux.addVideoChunk(c,m); }, error:e=>{ o.verr=e; }});
-        o.venc.configure({codec:eng.v,width:o.ep.w,height:o.ep.h,bitrate:o.ep.br,framerate:o.ep.fps,latencyMode:"quality",...(eng.kind==="mp4"?{avc:{format:"avc"}}:{})});
+        o.venc.configure({codec:eng.v,...(eng.hw?{hardwareAcceleration:eng.hw}:{}),width:o.ep.w,height:o.ep.h,bitrate:o.ep.br,framerate:o.ep.fps,latencyMode:"quality",...(eng.kind==="mp4"?{avc:{format:"avc"}}:{})});
         o.emit=()=>{ const f=new VideoFrame(o.canvas,{timestamp:Math.round(o.k*1e6/o.ep.fps),duration:Math.round(1e6/o.ep.fps)}); o.venc.encode(f,{keyFrame:o.k%(o.ep.fps*2)===0}); f.close(); o.k++; };
       }
     }catch(e){ status("Frame-accurate recording isn’t available right now, so standard recording is used.",true); return runPassRec(outs,win,record,plan,null); }
