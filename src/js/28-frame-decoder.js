@@ -195,7 +195,7 @@ const _scripts=new Map();
 function loadOne(src,ms){ return new Promise((res,rej)=>{ const s=document.createElement("script"); let t=setTimeout(()=>{ t=null; s.remove(); rej(new Error("timed out")); },ms);
   s.src=src; s.onload=()=>{ if(t){ clearTimeout(t); res(); } }; s.onerror=()=>{ if(t){ clearTimeout(t); s.remove(); rej(new Error("load")); } }; document.head.appendChild(s); }); }
 function loadScript(src){ if(_scripts.has(src)) return _scripts.get(src);
-  const local=!HOSTED&&/^https?:$/.test(location.protocol)&&VENDOR[src], tries=local?[[local,15000],[src,25000]]:[[src,25000]];
+  const local=/^https?:$/.test(location.protocol)&&VENDOR[src] /* the Claude page serves its own copies too: without them it can't reach the CDN, falls back to real-time recording and makes small, jerky files */, tries=local?[[local,15000],[src,25000]]:[[src,25000]];
   const p=(async()=>{ let last; for(const [u,ms] of tries){ try{ await loadOne(u,ms); return; }catch(e){ last=e; crumb(`couldn't load ${u.split("/").pop()}: ${e.message}`); } }
     _scripts.delete(src); throw new Error("Couldn't load the video tools ("+src.split("/").pop()+"). Check the connection and try again."); })();
   _scripts.set(src,p); return p; }
