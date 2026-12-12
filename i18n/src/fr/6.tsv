@@ -335,3 +335,55 @@
 2095	{} plans sont sortis noirs sur ce téléphone.
 2096	Nouvelle création avec le décodeur sûr…
 2097	Travail en arrière-plan
+2098	Lier un dossier Google Drive
+2099	mémorisé : la prochaine fois, seuls les nouveaux clips arrivent
+2100	Collez le lien du dossier depuis Google Drive (Partager › Copier le lien, ou la barre d’adresse).
+2101	Lier le dossier
+2102	Première fois ? Configuration
+2103	Chercher de nouveaux clips
+2104	Délier
+2105	L’app lit le dossier avec votre propre compte Google ; rien n’est déplacé ni modifié dans Drive.
+2106	Il faut un projet Google Cloud gratuit (le même que pour YouTube, si vous l’avez configuré) :
+2107	Sur console.cloud.google.com, ouvrez votre projet, puis API et services › Bibliothèque › Google Drive API › Activer.
+2108	Écran de consentement OAuth : ajoutez le champ …/auth/drive.readonly, et vous-même comme utilisateur test.
+2109	Identifiants : l’ID de votre client Web va ici (l’adresse https://mcduffog-max.github.io doit figurer dans ses origines JavaScript autorisées).
+2110	Identifiants › Créer des identifiants › ID client OAuth › Android : nom du package com.mcduffog.beatsplicer.dev, SHA-1 70:07:58:00:1B:A9:F9:2C:92:9A:79:F5:79:0D:65:24:3B:C8:A7:60.
+2111	Rien à coller ici.
+2112	Google Drive, partout :
+2113	Lier un dossier Google Drive fait venir le dossier (sous-dossiers compris) et le mémorise : la prochaine fois, seuls les nouveaux clips arrivent.
+2114	Recherche dans « {} » : {} clips pour l’instant…
+2115	Récupération des clips depuis Google Drive
+2116	{} clips récupérés depuis « {} ».
+2117	La connexion Google a expiré : touchez Chercher de nouveaux clips pour récupérer les {} autres.
+2118	{} clips récupérés depuis « {} », les plus récents d’abord.
+2119	Pas assez de place sur cet appareil pour les {} autres : libérez de l’espace, puis cherchez à nouveau.
+2120	{} clips nouveaux sur {} récupérés depuis « {} ».
+2121	Cherchez à nouveau pour essayer le reste.
+2122	1 nouveau clip récupéré depuis « {} ».
+2123	{} nouveaux clips récupérés depuis « {} ».
+2124	« {} » n’a rien de nouveau : les {} clips sont déjà là.
+2125	Lier Google Drive demande d’abord votre ID client Google : voir les étapes sous le lien du dossier.
+2126	Touchez Chercher de nouveaux clips pour vous reconnecter à Google Drive.
+2127	Cette version de l’app ne peut pas encore se connecter à Google Drive.
+2128	Mettez l’app à jour, puis réessayez.
+2129	Connexion à Google Drive annulée.
+2130	Ce lien mène à un fichier, pas à un dossier.
+2131	Ouvrez le dossier dans Google Drive et copiez plutôt son lien.
+2132	Dossier introuvable.
+2133	Vérifiez le lien, et que le compte Google utilisé peut l’ouvrir.
+2134	Impossible de joindre Google Drive : {}.
+2135	Vérifiez la connexion et réessayez.
+2136	Google Drive : {}
+2137	Liaison du dossier Google Drive…
+2138	Lié : « {} »
+2139	Recherche dans le dossier…
+2140	Clips dedans : {}
+2141	Vérifié à l’instant
+2142	Vérifié il y a {} min
+2143	Vérifié il y a {} h
+2144	Dossier Google Drive délié.
+2145	Les clips déjà récupérés restent dans votre projet.
+2146	Liez maintenant le dossier.
+2147	Collez le lien d’un dossier Google Drive (il contient /folders/).
+2148	Activez Google Drive API dans votre projet Google Cloud (API et services › Bibliothèque › Google Drive API), puis réessayez.
+2149	Google ne connaît pas encore cette app : ajoutez-lui un client Android dans votre projet Google Cloud (étapes sous le lien du dossier).

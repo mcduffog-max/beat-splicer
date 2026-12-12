@@ -335,3 +335,55 @@
 2095	Bu telefonda {} çekim siyah çıktı.
 2096	Güvenli kod çözücüyle yeniden yapılıyor…
 2097	Arka plan işi
+2098	Google Drive klasörü bağla
+2099	hatırlanır: bir dahaki sefere yalnızca yeni klipler gelir
+2100	Klasörün bağlantısını Google Drive'dan yapıştırın (Paylaş › Bağlantıyı kopyala ya da adres çubuğu).
+2101	Klasörü bağla
+2102	İlk kez mi? Kurulum
+2103	Yeni klipleri ara
+2104	Bağlantıyı kaldır
+2105	Uygulama klasörü kendi Google hesabınızla okur; Drive'da hiçbir şey taşınmaz ya da değişmez.
+2106	Ücretsiz bir Google Cloud projesi gerekir (kurduysanız YouTube için kullandığınızla aynı):
+2107	console.cloud.google.com'da projenizi açın, ardından API'ler ve Hizmetler › Kitaplık › Google Drive API › Etkinleştir.
+2108	OAuth izin ekranı: …/auth/drive.readonly kapsamını ve kendinizi test kullanıcısı olarak ekleyin.
+2109	Kimlik bilgileri: Web istemcinizin kimliği buraya girer (https://mcduffog-max.github.io adresi Yetkilendirilmiş JavaScript kaynaklarında olmalı).
+2110	Kimlik bilgileri › Kimlik bilgisi oluştur › OAuth istemci kimliği › Android: paket adı com.mcduffog.beatsplicer.dev, SHA-1 70:07:58:00:1B:A9:F9:2C:92:9A:79:F5:79:0D:65:24:3B:C8:A7:60.
+2111	Buraya yapıştıracak bir şey yok.
+2112	Google Drive, her yerde:
+2113	Google Drive klasörü bağla, klasörü (alt klasörleriyle) getirir ve hatırlar; bir dahaki sefere yalnızca yeni klipler gelir.
+2114	“{}” içinde aranıyor: şimdilik {} klip…
+2115	Klipler Google Drive'dan getiriliyor
+2116	“{1}” klasöründen {0} klip getirildi.
+2117	Google oturumu sona erdi: kalan {} klibi getirmek için Yeni klipleri ara'ya dokunun.
+2118	“{1}” klasöründen {0} klip getirildi, en yeniler önce.
+2119	Bu cihazda kalan {} klip için yer yok: biraz yer açın, sonra yeniden arayın.
+2120	“{2}” klasöründen {1} yeni klibin {0} tanesi getirildi.
+2121	Kalanları denemek için yeniden arayın.
+2122	“{}” klasöründen 1 yeni klip getirildi.
+2123	“{1}” klasöründen {0} yeni klip getirildi.
+2124	“{}” içinde yeni bir şey yok: {} klibin hepsi zaten burada.
+2125	Google Drive'ı bağlamak için önce Google istemci kimliğiniz gerekir: klasör bağlantısının altındaki adımlara bakın.
+2126	Google Drive'a yeniden giriş yapmak için Yeni klipleri ara'ya dokunun.
+2127	Uygulamanın bu sürümü henüz Google Drive'a giriş yapamıyor.
+2128	Uygulamayı güncelleyin, sonra yeniden deneyin.
+2129	Google Drive girişi iptal edildi.
+2130	Bu bağlantı bir dosyaya gidiyor, klasöre değil.
+2131	Klasörü Google Drive'da açın ve onun bağlantısını kopyalayın.
+2132	Bu klasör bulunamadı.
+2133	Bağlantıyı ve giriş yaptığınız Google hesabının onu açabildiğini kontrol edin.
+2134	Google Drive'a ulaşılamadı: {}.
+2135	Bağlantıyı kontrol edip yeniden deneyin.
+2136	Google Drive: {}
+2137	Google Drive klasörü bağlanıyor…
+2138	Bağlı: “{}”
+2139	Klasörde aranıyor…
+2140	İçindeki klipler: {}
+2141	Az önce kontrol edildi
+2142	{} dk önce kontrol edildi
+2143	{} sa önce kontrol edildi
+2144	Google Drive klasörünün bağlantısı kaldırıldı.
+2145	Gelmiş klipler projenizde kalır.
+2146	Şimdi klasörü bağlayın.
+2147	Bir Google Drive klasörünün bağlantısını yapıştırın (içinde /folders/ vardır).
+2148	Google Cloud projenizde Google Drive API'yi açın (API'ler ve Hizmetler › Kitaplık › Google Drive API), sonra yeniden deneyin.
+2149	Google bu uygulamayı henüz tanımıyor: Google Cloud projenizde onun için bir Android istemcisi ekleyin (adımlar klasör bağlantısının altında).

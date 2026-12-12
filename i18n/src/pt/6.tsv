@@ -335,3 +335,55 @@
 2095	{} cenas saíram pretas neste celular.
 2096	Fazendo de novo com o decodificador seguro…
 2097	Trabalho em segundo plano
+2098	Vincular uma pasta do Google Drive
+2099	fica salva: da próxima vez só entram clipes novos
+2100	Cole o link da pasta do Google Drive (Compartilhar › Copiar link, ou a barra de endereço).
+2101	Vincular pasta
+2102	Primeira vez? Configuração
+2103	Procurar clipes novos
+2104	Desvincular
+2105	O app lê a pasta com sua própria conta Google; nada no Drive é movido ou alterado.
+2106	Precisa de um projeto gratuito do Google Cloud (o mesmo do YouTube, se você configurou):
+2107	Em console.cloud.google.com, abra seu projeto e vá em APIs e serviços › Biblioteca › Google Drive API › Ativar.
+2108	Tela de consentimento OAuth: adicione o escopo …/auth/drive.readonly e você mesmo como usuário de teste.
+2109	Credenciais: o ID do seu cliente Web vai aqui (o endereço https://mcduffog-max.github.io precisa estar nas origens JavaScript autorizadas).
+2110	Credenciais › Criar credenciais › ID do cliente OAuth › Android: nome do pacote com.mcduffog.beatsplicer.dev, SHA-1 70:07:58:00:1B:A9:F9:2C:92:9A:79:F5:79:0D:65:24:3B:C8:A7:60.
+2111	Não há nada para colar aqui.
+2112	Google Drive, em qualquer lugar:
+2113	Vincular uma pasta do Google Drive traz a pasta (subpastas também) e a guarda, então da próxima vez só entram clipes novos.
+2114	Procurando em “{}”: {} clipes até agora…
+2115	Trazendo clipes do Google Drive
+2116	Trouxemos {} clipes de “{}”.
+2117	O login do Google expirou: toque em Procurar clipes novos para trazer os outros {}.
+2118	Trouxemos {} clipes de “{}”, os mais novos primeiro.
+2119	Não há espaço neste aparelho para os outros {}: libere espaço e procure de novo.
+2120	Trouxemos {} de {} clipes novos de “{}”.
+2121	Procure de novo para tentar o resto.
+2122	Trouxemos 1 clipe novo de “{}”.
+2123	Trouxemos {} clipes novos de “{}”.
+2124	“{}” não tem nada novo: os {} clipes já estão aqui.
+2125	Vincular o Google Drive precisa antes do seu ID de cliente Google: veja os passos abaixo do link da pasta.
+2126	Toque em Procurar clipes novos para entrar no Google Drive de novo.
+2127	Esta versão do app ainda não consegue entrar no Google Drive.
+2128	Atualize o app e tente de novo.
+2129	O login no Google Drive foi cancelado.
+2130	Esse link é de um arquivo, não de uma pasta.
+2131	Abra a pasta no Google Drive e copie o link dela.
+2132	Não encontramos essa pasta.
+2133	Confira o link e se a conta Google que você usou consegue abri-la.
+2134	Não foi possível acessar o Google Drive: {}.
+2135	Confira a conexão e tente de novo.
+2136	Google Drive: {}
+2137	Vinculando a pasta do Google Drive…
+2138	Vinculada: “{}”
+2139	Procurando na pasta…
+2140	Clipes nela: {}
+2141	Verificada agora
+2142	Verificada há {} min
+2143	Verificada há {} h
+2144	A pasta do Google Drive foi desvinculada.
+2145	Os clipes que já entraram continuam no seu projeto.
+2146	Agora vincule a pasta.
+2147	Cole o link de uma pasta do Google Drive (ele tem /folders/).
+2148	Ative a Google Drive API no seu projeto do Google Cloud (APIs e serviços › Biblioteca › Google Drive API) e tente de novo.
+2149	O Google ainda não conhece este app: adicione um cliente Android para ele no seu projeto do Google Cloud (passos abaixo do link da pasta).

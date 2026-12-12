@@ -335,3 +335,55 @@
 2095	{} cảnh bị đen trên điện thoại này.
 2096	Đang làm lại bằng bộ giải mã an toàn…
 2097	Việc chạy nền
+2098	Liên kết thư mục Google Drive
+2099	được ghi nhớ: lần sau chỉ clip mới được đưa vào
+2100	Dán đường liên kết của thư mục từ Google Drive (Chia sẻ › Sao chép đường liên kết, hoặc thanh địa chỉ).
+2101	Liên kết thư mục
+2102	Lần đầu? Thiết lập
+2103	Tìm clip mới
+2104	Hủy liên kết
+2105	Ứng dụng đọc thư mục bằng tài khoản Google của chính bạn; không có gì trong Drive bị di chuyển hay thay đổi.
+2106	Cần một dự án Google Cloud miễn phí (cùng dự án với YouTube, nếu bạn đã thiết lập):
+2107	Tại console.cloud.google.com, mở dự án, rồi API và dịch vụ › Thư viện › Google Drive API › Bật.
+2108	Màn hình xin phép OAuth: thêm phạm vi …/auth/drive.readonly, và chính bạn làm người dùng thử nghiệm.
+2109	Thông tin xác thực: ID ứng dụng web của bạn nhập ở đây (địa chỉ https://mcduffog-max.github.io phải nằm trong Nguồn gốc JavaScript được phép).
+2110	Thông tin xác thực › Tạo thông tin xác thực › ID ứng dụng OAuth › Android: tên gói com.mcduffog.beatsplicer.dev, SHA-1 70:07:58:00:1B:A9:F9:2C:92:9A:79:F5:79:0D:65:24:3B:C8:A7:60.
+2111	Không cần dán gì ở đây.
+2112	Google Drive, ở bất cứ đâu:
+2113	Liên kết thư mục Google Drive đưa thư mục vào (cả thư mục con) và ghi nhớ nó, nên lần sau chỉ clip mới được đưa vào.
+2114	Đang tìm trong “{}”: đã có {} clip…
+2115	Đang đưa clip vào từ Google Drive
+2116	Đã đưa vào {} clip từ “{}”.
+2117	Phiên đăng nhập Google đã hết: chạm Tìm clip mới để đưa vào {} clip còn lại.
+2118	Đã đưa vào {} clip từ “{}”, mới nhất trước.
+2119	Thiết bị này không còn chỗ cho {} clip còn lại: hãy giải phóng dung lượng rồi tìm lại.
+2120	Đã đưa vào {} / {} clip mới từ “{}”.
+2121	Tìm lại để thử phần còn lại.
+2122	Đã đưa vào 1 clip mới từ “{}”.
+2123	Đã đưa vào {} clip mới từ “{}”.
+2124	“{}” không có gì mới: cả {} clip đều đã ở đây.
+2125	Liên kết Google Drive cần ID ứng dụng Google của bạn trước: xem các bước dưới đường liên kết thư mục.
+2126	Chạm Tìm clip mới để đăng nhập lại Google Drive.
+2127	Phiên bản ứng dụng này chưa đăng nhập được Google Drive.
+2128	Hãy cập nhật ứng dụng rồi thử lại.
+2129	Đã hủy đăng nhập Google Drive.
+2130	Đường liên kết đó dẫn tới một tệp, không phải thư mục.
+2131	Mở thư mục trong Google Drive và sao chép đường liên kết của nó.
+2132	Không tìm thấy thư mục đó.
+2133	Kiểm tra đường liên kết, và tài khoản Google bạn đăng nhập có mở được nó không.
+2134	Không kết nối được Google Drive: {}.
+2135	Kiểm tra kết nối rồi thử lại.
+2136	Google Drive: {}
+2137	Đang liên kết thư mục Google Drive…
+2138	Đã liên kết: “{}”
+2139	Đang tìm trong thư mục…
+2140	Số clip trong đó: {}
+2141	Vừa kiểm tra
+2142	Đã kiểm tra {} phút trước
+2143	Đã kiểm tra {} giờ trước
+2144	Đã hủy liên kết thư mục Google Drive.
+2145	Các clip đã đưa vào vẫn nằm trong dự án của bạn.
+2146	Giờ hãy liên kết thư mục.
+2147	Dán đường liên kết của một thư mục Google Drive (có /folders/ trong đó).
+2148	Bật Google Drive API trong dự án Google Cloud của bạn (API và dịch vụ › Thư viện › Google Drive API), rồi thử lại.
+2149	Google chưa biết ứng dụng này: thêm một ứng dụng Android cho nó trong dự án Google Cloud của bạn (các bước dưới đường liên kết thư mục).

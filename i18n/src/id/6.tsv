@@ -335,3 +335,55 @@
 2095	{} shot jadi hitam di ponsel ini.
 2096	Membuat ulang dengan dekoder aman…
 2097	Proses di latar belakang
+2098	Tautkan folder Google Drive
+2099	diingat: lain kali hanya klip baru yang masuk
+2100	Tempel link folder dari Google Drive (Bagikan › Salin link, atau bilah alamat).
+2101	Tautkan folder
+2102	Pertama kali? Penyiapan
+2103	Cari klip baru
+2104	Lepas tautan
+2105	Aplikasi membaca folder dengan akun Google kamu sendiri; tidak ada yang dipindah atau diubah di Drive.
+2106	Perlu proyek Google Cloud gratis (sama seperti untuk YouTube, jika sudah kamu siapkan):
+2107	Di console.cloud.google.com, buka proyekmu, lalu API & Layanan › Library › Google Drive API › Aktifkan.
+2108	Layar izin OAuth: tambahkan cakupan …/auth/drive.readonly, dan dirimu sebagai pengguna uji.
+2109	Kredensial: ID klien Web kamu ditempel di sini (alamat https://mcduffog-max.github.io harus ada di Asal JavaScript yang diizinkan).
+2110	Kredensial › Buat kredensial › ID klien OAuth › Android: nama paket com.mcduffog.beatsplicer.dev, SHA-1 70:07:58:00:1B:A9:F9:2C:92:9A:79:F5:79:0D:65:24:3B:C8:A7:60.
+2111	Tidak ada yang perlu ditempel di sini.
+2112	Google Drive, di mana saja:
+2113	Tautkan folder Google Drive membawa masuk folder (termasuk subfolder) dan mengingatnya, jadi lain kali hanya klip baru yang masuk.
+2114	Mencari di “{}”: {} klip sejauh ini…
+2115	Membawa klip dari Google Drive
+2116	{} klip dibawa dari “{}”.
+2117	Sesi Google habis: ketuk Cari klip baru untuk membawa {} lainnya.
+2118	{} klip dibawa dari “{}”, terbaru dulu.
+2119	Tidak ada ruang di perangkat ini untuk {} lainnya: kosongkan ruang, lalu cari lagi.
+2120	{} dari {} klip baru dibawa dari “{}”.
+2121	Cari lagi untuk mencoba sisanya.
+2122	1 klip baru dibawa dari “{}”.
+2123	{} klip baru dibawa dari “{}”.
+2124	“{}” tidak punya yang baru: semua {} klip sudah ada.
+2125	Menautkan Google Drive perlu ID klien Google kamu dulu: lihat langkah di bawah link folder.
+2126	Ketuk Cari klip baru untuk masuk ke Google Drive lagi.
+2127	Versi aplikasi ini belum bisa masuk ke Google Drive.
+2128	Perbarui aplikasi, lalu coba lagi.
+2129	Masuk ke Google Drive dibatalkan.
+2130	Link itu menuju file, bukan folder.
+2131	Buka folder di Google Drive dan salin link-nya.
+2132	Folder itu tidak ditemukan.
+2133	Periksa link-nya, dan apakah akun Google yang dipakai bisa membukanya.
+2134	Tidak bisa menghubungi Google Drive: {}.
+2135	Periksa koneksi dan coba lagi.
+2136	Google Drive: {}
+2137	Menautkan folder Google Drive…
+2138	Tertaut: “{}”
+2139	Mencari di folder…
+2140	Klip di dalamnya: {}
+2141	Baru saja diperiksa
+2142	Diperiksa {} menit lalu
+2143	Diperiksa {} jam lalu
+2144	Tautan folder Google Drive dilepas.
+2145	Klip yang sudah masuk tetap ada di proyekmu.
+2146	Sekarang tautkan folder.
+2147	Tempel link folder Google Drive (ada /folders/ di dalamnya).
+2148	Aktifkan Google Drive API di proyek Google Cloud kamu (API & Layanan › Library › Google Drive API), lalu coba lagi.
+2149	Google belum mengenal aplikasi ini: tambahkan klien Android untuknya di proyek Google Cloud kamu (langkah di bawah link folder).

@@ -335,3 +335,55 @@
 2095	{} inquadrature sono uscite nere su questo telefono.
 2096	Lo rifaccio con il decoder sicuro…
 2097	Lavoro in background
+2098	Collega una cartella di Google Drive
+2099	ricordata: la prossima volta entrano solo le clip nuove
+2100	Incolla il link della cartella da Google Drive (Condividi › Copia link, o la barra degli indirizzi).
+2101	Collega cartella
+2102	Prima volta? Configurazione
+2103	Cerca clip nuove
+2104	Scollega
+2105	L’app legge la cartella con il tuo account Google; in Drive non viene spostato né modificato nulla.
+2106	Serve un progetto Google Cloud gratuito (lo stesso di YouTube, se l’hai configurato):
+2107	Su console.cloud.google.com apri il progetto, poi API e servizi › Libreria › Google Drive API › Abilita.
+2108	Schermata di consenso OAuth: aggiungi l’ambito …/auth/drive.readonly e te stesso come utente di test.
+2109	Credenziali: qui va l’ID del tuo client Web (l’indirizzo https://mcduffog-max.github.io deve essere tra le origini JavaScript autorizzate).
+2110	Credenziali › Crea credenziali › ID client OAuth › Android: nome pacchetto com.mcduffog.beatsplicer.dev, SHA-1 70:07:58:00:1B:A9:F9:2C:92:9A:79:F5:79:0D:65:24:3B:C8:A7:60.
+2111	Qui non c’è niente da incollare.
+2112	Google Drive, ovunque:
+2113	Collega una cartella di Google Drive porta dentro la cartella (anche le sottocartelle) e la ricorda, così la prossima volta entrano solo le clip nuove.
+2114	Ricerca in “{}”: {} clip finora…
+2115	Importazione delle clip da Google Drive
+2116	Importate {} clip da “{}”.
+2117	L’accesso a Google è scaduto: tocca Cerca clip nuove per importare le altre {}.
+2118	Importate {} clip da “{}”, prima le più recenti.
+2119	Non c’è spazio su questo dispositivo per le altre {}: libera spazio, poi cerca di nuovo.
+2120	Importate {} di {} clip nuove da “{}”.
+2121	Cerca di nuovo per provare con le altre.
+2122	Importata 1 clip nuova da “{}”.
+2123	Importate {} clip nuove da “{}”.
+2124	“{}” non ha niente di nuovo: tutte le {} clip sono già qui.
+2125	Per collegare Google Drive serve prima il tuo ID client Google: vedi i passaggi sotto il link della cartella.
+2126	Tocca Cerca clip nuove per accedere di nuovo a Google Drive.
+2127	Questa versione dell’app non può ancora accedere a Google Drive.
+2128	Aggiorna l’app e riprova.
+2129	Accesso a Google Drive annullato.
+2130	Quel link porta a un file, non a una cartella.
+2131	Apri la cartella in Google Drive e copia il suo link.
+2132	Cartella non trovata.
+2133	Controlla il link e che l’account Google usato possa aprirla.
+2134	Impossibile raggiungere Google Drive: {}.
+2135	Controlla la connessione e riprova.
+2136	Google Drive: {}
+2137	Collegamento della cartella di Google Drive…
+2138	Collegata: “{}”
+2139	Ricerca nella cartella…
+2140	Clip dentro: {}
+2141	Controllata adesso
+2142	Controllata {} min fa
+2143	Controllata {} h fa
+2144	Cartella di Google Drive scollegata.
+2145	Le clip già importate restano nel progetto.
+2146	Ora collega la cartella.
+2147	Incolla il link di una cartella di Google Drive (contiene /folders/).
+2148	Abilita Google Drive API nel tuo progetto Google Cloud (API e servizi › Libreria › Google Drive API), poi riprova.
+2149	Google non conosce ancora questa app: aggiungi un client Android nel tuo progetto Google Cloud (passaggi sotto il link della cartella).

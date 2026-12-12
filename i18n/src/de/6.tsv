@@ -335,3 +335,55 @@
 2095	{} Einstellungen kamen auf diesem Handy schwarz heraus.
 2096	Wird mit dem sicheren Decoder neu erstellt…
 2097	Arbeit im Hintergrund
+2098	Google-Drive-Ordner verknüpfen
+2099	gemerkt: beim nächsten Mal kommen nur neue Clips dazu
+2100	Füge den Link des Ordners aus Google Drive ein (Teilen › Link kopieren, oder die Adressleiste).
+2101	Ordner verknüpfen
+2102	Zum ersten Mal? Einrichten
+2103	Nach neuen Clips suchen
+2104	Verknüpfung lösen
+2105	Die App liest den Ordner mit deinem eigenen Google-Konto; in Drive wird nichts verschoben oder geändert.
+2106	Dafür brauchst du ein kostenloses Google-Cloud-Projekt (dasselbe wie für YouTube, falls eingerichtet):
+2107	Öffne auf console.cloud.google.com dein Projekt, dann APIs & Dienste › Bibliothek › Google Drive API › Aktivieren.
+2108	OAuth-Zustimmungsbildschirm: füge den Bereich …/auth/drive.readonly hinzu und dich selbst als Testnutzer.
+2109	Anmeldedaten: Die ID deines Web-Clients kommt hierher (die Adresse https://mcduffog-max.github.io muss unter den autorisierten JavaScript-Quellen stehen).
+2110	Anmeldedaten › Anmeldedaten erstellen › OAuth-Client-ID › Android: Paketname com.mcduffog.beatsplicer.dev, SHA-1 70:07:58:00:1B:A9:F9:2C:92:9A:79:F5:79:0D:65:24:3B:C8:A7:60.
+2111	Hier ist nichts einzufügen.
+2112	Google Drive, überall:
+2113	Google-Drive-Ordner verknüpfen holt den Ordner (auch Unterordner) und merkt ihn sich, sodass beim nächsten Mal nur neue Clips dazukommen.
+2114	Suche in „{}“: bisher {} Clips…
+2115	Clips werden aus Google Drive geholt
+2116	{} Clips aus „{}“ geholt.
+2117	Die Google-Anmeldung ist abgelaufen: Tippe auf Nach neuen Clips suchen, um die übrigen {} zu holen.
+2118	{} Clips aus „{}“ geholt, die neuesten zuerst.
+2119	Auf diesem Gerät ist kein Platz für die übrigen {}: Schaffe Platz und suche dann erneut.
+2120	{} von {} neuen Clips aus „{}“ geholt.
+2121	Suche erneut, um den Rest zu versuchen.
+2122	1 neuer Clip aus „{}“ geholt.
+2123	{} neue Clips aus „{}“ geholt.
+2124	„{}“ hat nichts Neues: Alle {} Clips sind schon da.
+2125	Zum Verknüpfen von Google Drive brauchst du zuerst deine Google-Client-ID: siehe die Schritte unter dem Ordnerlink.
+2126	Tippe auf Nach neuen Clips suchen, um dich erneut bei Google Drive anzumelden.
+2127	Diese Version der App kann sich noch nicht bei Google Drive anmelden.
+2128	Aktualisiere die App und versuche es erneut.
+2129	Die Anmeldung bei Google Drive wurde abgebrochen.
+2130	Dieser Link führt zu einer Datei, nicht zu einem Ordner.
+2131	Öffne den Ordner in Google Drive und kopiere stattdessen seinen Link.
+2132	Dieser Ordner wurde nicht gefunden.
+2133	Prüfe den Link und ob das angemeldete Google-Konto ihn öffnen kann.
+2134	Google Drive ist nicht erreichbar: {}.
+2135	Prüfe die Verbindung und versuche es erneut.
+2136	Google Drive: {}
+2137	Google-Drive-Ordner wird verknüpft…
+2138	Verknüpft: „{}“
+2139	Suche im Ordner…
+2140	Clips darin: {}
+2141	Gerade eben geprüft
+2142	Vor {} Min. geprüft
+2143	Vor {} Std. geprüft
+2144	Die Verknüpfung zum Google-Drive-Ordner ist gelöst.
+2145	Bereits geholte Clips bleiben in deinem Projekt.
+2146	Verknüpfe jetzt den Ordner.
+2147	Füge den Link eines Google-Drive-Ordners ein (er enthält /folders/).
+2148	Aktiviere die Google Drive API in deinem Google-Cloud-Projekt (APIs & Dienste › Bibliothek › Google Drive API) und versuche es erneut.
+2149	Google kennt diese App noch nicht: Füge in deinem Google-Cloud-Projekt einen Android-Client dafür hinzu (Schritte unter dem Ordnerlink).

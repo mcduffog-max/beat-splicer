@@ -335,3 +335,55 @@
 2095	{} planos salieron negros en este teléfono.
 2096	Volviendo a hacerlo con el decodificador seguro…
 2097	Trabajo en segundo plano
+2098	Vincular una carpeta de Google Drive
+2099	se recuerda: la próxima vez solo entran los clips nuevos
+2100	Pega el enlace de la carpeta de Google Drive (Compartir › Copiar enlace, o la barra de direcciones).
+2101	Vincular carpeta
+2102	¿Primera vez? Configuración
+2103	Buscar clips nuevos
+2104	Desvincular
+2105	La app lee la carpeta con tu propia cuenta de Google; en Drive no se mueve ni se cambia nada.
+2106	Necesita un proyecto gratuito de Google Cloud (el mismo que para YouTube, si lo configuraste):
+2107	En console.cloud.google.com, abre tu proyecto y luego APIs y servicios › Biblioteca › Google Drive API › Habilitar.
+2108	Pantalla de consentimiento de OAuth: añade el permiso …/auth/drive.readonly y a ti mismo como usuario de prueba.
+2109	Credenciales: aquí va el ID de tu cliente web (la dirección https://mcduffog-max.github.io debe estar en sus orígenes de JavaScript autorizados).
+2110	Credenciales › Crear credenciales › ID de cliente de OAuth › Android: nombre del paquete com.mcduffog.beatsplicer.dev, SHA-1 70:07:58:00:1B:A9:F9:2C:92:9A:79:F5:79:0D:65:24:3B:C8:A7:60.
+2111	Aquí no hay que pegar nada.
+2112	Google Drive, en cualquier lugar:
+2113	Vincular una carpeta de Google Drive trae la carpeta (también sus subcarpetas) y la recuerda, así que la próxima vez solo entran los clips nuevos.
+2114	Buscando en “{}”: {} clips por ahora…
+2115	Trayendo clips de Google Drive
+2116	Se trajeron {} clips de “{}”.
+2117	El inicio de sesión de Google caducó: toca Buscar clips nuevos para traer los otros {}.
+2118	Se trajeron {} clips de “{}”, primero los más nuevos.
+2119	No hay espacio en este dispositivo para los otros {}: libera espacio y vuelve a buscar.
+2120	Se trajeron {} de {} clips nuevos de “{}”.
+2121	Vuelve a buscar para intentar con el resto.
+2122	Se trajo 1 clip nuevo de “{}”.
+2123	Se trajeron {} clips nuevos de “{}”.
+2124	“{}” no tiene nada nuevo: los {} clips ya están aquí.
+2125	Vincular Google Drive necesita primero tu ID de cliente de Google: mira los pasos bajo el enlace de la carpeta.
+2126	Toca Buscar clips nuevos para volver a iniciar sesión en Google Drive.
+2127	Esta versión de la app aún no puede iniciar sesión en Google Drive.
+2128	Actualiza la app y vuelve a intentarlo.
+2129	Se canceló el inicio de sesión en Google Drive.
+2130	Ese enlace es de un archivo, no de una carpeta.
+2131	Abre la carpeta en Google Drive y copia su enlace.
+2132	No se encontró esa carpeta.
+2133	Revisa el enlace y que la cuenta de Google con la que entraste pueda abrirla.
+2134	No se pudo conectar con Google Drive: {}.
+2135	Revisa la conexión y vuelve a intentarlo.
+2136	Google Drive: {}
+2137	Vinculando la carpeta de Google Drive…
+2138	Vinculada: “{}”
+2139	Buscando en la carpeta…
+2140	Clips en ella: {}
+2141	Revisada ahora mismo
+2142	Revisada hace {} min
+2143	Revisada hace {} h
+2144	Se desvinculó la carpeta de Google Drive.
+2145	Los clips que ya entraron siguen en tu proyecto.
+2146	Ahora vincula la carpeta.
+2147	Pega el enlace de una carpeta de Google Drive (contiene /folders/).
+2148	Activa Google Drive API en tu proyecto de Google Cloud (APIs y servicios › Biblioteca › Google Drive API) y vuelve a intentarlo.
+2149	Google aún no conoce esta app: añade un cliente Android para ella en tu proyecto de Google Cloud (pasos bajo el enlace de la carpeta).

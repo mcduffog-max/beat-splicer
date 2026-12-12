@@ -95,7 +95,7 @@ async function saveProject(){ try{ if(navigator.storage&&navigator.storage.persi
   if(!S.audioFile||S._restoring) return;
   try{
     S.savedKeys=S.savedKeys||new Set();
-    const fkey=f=>"f:"+f.name+":"+f.size+":"+f.lastModified, putFile=async f=>{ if(NATIVE&&f._kept) return "k:"+(f.type||"")+"\n"+f._kept; /* the app already keeps its own copy: don't store the file twice */ const k=fkey(f); if(!S.savedKeys.has(k)){ await PDB.put(k,f); S.savedKeys.add(k); } return k; };
+    const fkey=f=>"f:"+f.name+":"+f.size+":"+f.lastModified, putFile=async f=>{ if(f._kept&&(NATIVE||f._drive)) return "k:"+(f.type||"")+"\n"+f._kept; /* the app already keeps its own copy: don't store the file twice */ const k=fkey(f); if(!S.savedKeys.has(k)){ await PDB.put(k,f); S.savedKeys.add(k); } return k; };
     let budget=3e9; budget-=S.audioFile.size; const audioKey=await putFile(S.audioFile);
     const clips=[]; for(const c of S.clips){ if(!c.samples||!c.file) continue; if(c.file.size>budget) continue; budget-=c.file.size;
       let fileKey; try{ fileKey=await putFile(c.file); }catch(e){ if(!S._saveErrN){ S._saveErrN=1; crumb("couldn't keep "+c.name+" for next time: "+(e&&e.message||e)); } continue; } // one clip that won't store mustn't stop the rest of the project being remembered
@@ -114,7 +114,7 @@ async function offerRestore(){
 async function restoreProject(p){
   $("restoreBox").hidden=true; S._restoring=true; status("Restoring your project…"); S.vetoes=new Set(p.vetoes||[]);
   try{
-    const getF=async(k,name)=>{ if(!/^k:/.test(k)) return PDB.get(k); try{ const [type,kept]=k.slice(2).split("\n"), dir=await keptDir(), g=await (await dir.getFileHandle(kept)).getFile(), f=new File([g],name,{type,lastModified:g.lastModified}); f._kept=kept; return f; }catch(e){ return null; } };
+    const getF=async(k,name)=>{ if(!/^k:/.test(k)) return PDB.get(k); try{ const [type,kept]=k.slice(2).split("\n"), dir=await keptDir(), g=await (await dir.getFileHandle(kept)).getFile(), f=new File([g],name,{type,lastModified:+(kept.split("-")[1])||g.lastModified}); f._kept=kept; return f; /* the date it was filmed (in the copy's name), not the date the copy was made */ }catch(e){ return null; } };
     if(p.audioKey) p.audio=await getF(p.audioKey,p.audioName||"song");
     if(!p.audio) p.audio=await keptByName(p.audioName);
     for(const c of p.clips){ if(c.fileKey&&!c.file) c.file=await getF(c.fileKey,c.name); if(!c.file) c.file=await keptByName(c.name); }
