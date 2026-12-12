@@ -66,8 +66,9 @@ public class FolderPlugin extends Plugin {
     public void pickFiles(PluginCall call) {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
+        // any file: asking only for video/image lets newer Android hand the request to the photo picker, which hides Drive.
+        // The page keeps only videos and photos from what's picked.
         i.setType("*/*");
-        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "video/*", "image/*" });
         i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivityForResult(call, i, "pickedFiles");
