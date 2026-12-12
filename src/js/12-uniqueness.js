@@ -7,7 +7,7 @@ function planPrint(plan,win,step=0.5){ const out=[]; let k=0;
   for(let t=win[0]+0.01;t<win[1];t+=step){ while(k<plan.length-1 && t>=plan[k].end) k++; const s=plan[k]; out.push(clipKey(s.clip)+"@"+Math.floor((s.src+Math.max(0,t-s.start))/1.5)); }
   return out; }
 const FX_IDS=["fxPulse","fxShake","fxGlitch","fxGrain","fxVignette","fxBars","kb","fxFisheye","fxSplit","fxMultiply","fxMirror","fxStrobe","fxHandheld","fxWash","fxDoodles"];
-function styleSig(){ const v=id=>$(id)?($(id).type==="checkbox"?String($(id).checked):$(id).value):""; return {look:$("look").value, dir:S.direct||"", trans:$("trans").value, fx:FX_IDS.filter(id=>$(id).checked).join(","), more:[v("lens"),v("camEnergy"),v("motif"),v("sigTrans"),v("textStyle"),S._paceName||""].join("|")}; }
+function styleSig(){ const v=id=>$(id)?($(id).type==="checkbox"?String($(id).checked):$(id).value):""; return {look:$("look").value, dir:S.direct||"", trans:$("trans").value, fx:FX_IDS.filter(id=>$(id).checked).join(","), more:[v("lens"),v("camEnergy"),v("motif"),v("sigTrans"),v("textStyle"),S._paceName||"",typeof activeRule==="function"?activeRule()||"":""].join("|")}; }
 function currentPrint(){ if(!S.plan) return null; const ep=EP(S.eps[0])||ENDPOINTS[0], w=windowFor(ep), plan=makeExportPlan(ep,w)||S.plan;
   return {shots:planPrint(plan,w,1), style:styleSig(), ep:ep.id, title:smartTitle(), date:today()}; }
 function printSim(a,b){
@@ -27,9 +27,9 @@ function saveHistory(entries){ try{ const h=loadHistory().concat(entries).slice(
 function closestTo(p,refs){ let best=null; for(const r of refs){ const s=printSim(p,r); if(!best||s>best.sim) best={sim:s,ref:r}; } return best; }
 S.versions=[]; S.verIdx=-1;
 function snapshot(){ const look={}; LOOK_IDS.forEach(id=>{ const el=$(id); if(el) look[id]=el.type==="checkbox"?el.checked:el.value; });
-  return {seed:S.seed, winPick:S.winPick||0, direct:S.direct||null, directSel:$("direct").value, look, eq:JSON.parse(JSON.stringify(EQ))}; }
+  return {seed:S.seed, winPick:S.winPick||0, direct:S.direct||null, directSel:$("direct").value, look, eq:JSON.parse(JSON.stringify(EQ)), ruleId:S._ruleId||null}; } // the dealt rule too, or going back to a version would re-cut it under another rule
 function restore(v){
-  S.seed=v.seed; S.winPick=v.winPick; S.direct=v.direct; $("direct").value=v.directSel;
+  S.seed=v.seed; S.winPick=v.winPick; S.direct=v.direct; $("direct").value=v.directSel; if("ruleId" in v){ S._ruleId=v.ruleId; if(typeof renderRule==="function") renderRule(); }
   Object.entries(v.look).forEach(([id,val])=>setControl(id,val)); Object.assign(EQ,JSON.parse(JSON.stringify(v.eq))); syncEq();
   $("directWhy").textContent=v.direct?`Directing as “${v.direct}”. ${DSTYLES[v.direct].d}`:"";
   buildPlan();
