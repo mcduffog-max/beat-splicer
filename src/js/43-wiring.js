@@ -57,7 +57,7 @@ $("progScope").addEventListener("change",saveSettings); $("progOpacity").addEven
 offerRestore(); setTimeout(lastExportNotice,0); lastAnalysisNotice(); crumbsNotice(); // after the rest of the script has run (the notice names the build)
 $("errBtn").onclick=async()=>{ try{ await navigator.clipboard.writeText(S.lastError||""); status("Error details copied. Paste them into our chat."); }catch(e){ const ta=document.createElement("textarea"); ta.value=S.lastError||""; ta.style.cssText="width:100%;height:120px"; $("errBtn").after(ta); ta.select(); status("Select all the text below and copy it."); } };
 $("engine").addEventListener("change",()=>{ saveSettings(); engineNote(); });
-detectEngine().then(w=>{ S.wc=w||{}; engineNote(); });
+detectEngine().then(w=>{ S.wc=w||{}; engineNote(); crumb("export engines: "+(typeof VideoEncoder==="undefined"?"no WebCodecs":JSON.stringify(Object.keys(S.wc)))+", choice "+$("engine").value); });
 $("autoTitles").addEventListener("change",()=>{ saveSettings(); if($("autoTitles").checked) writeTitles(false,true).then(renderTitles); else renderTitles(); scheduleChecklist(); });
 $("payoffOn").addEventListener("change",()=>{ saveSettings(); renderTitles(); });
 $("artistName").addEventListener("change",()=>{ saveSettings(); if(!$("autoTitles").checked) return;

@@ -81,7 +81,7 @@ function openFinish(){ if(!S.results||!S.results.length) return; const R=S.resul
   const pick=$("finPick"); pick.innerHTML=""; if(R.length>1) R.forEach((r,i)=>{ const c=document.createElement("button"); c.type="button"; c.className="chip"; c.textContent=r.ep.name; c.setAttribute("aria-pressed",String(i===_finI)); c.onclick=()=>{ _finI=i; openFinish(); }; pick.appendChild(c); });
   const r=R[Math.min(_finI,R.length-1)], v=$("finVideo"); if(v.dataset.u) URL.revokeObjectURL(v.dataset.u); v.dataset.u=URL.createObjectURL(r.blob); v.src=v.dataset.u; v.play().catch(()=>{});
   setText($("finHead"),R.length>1?"Your videos are ready":r.ep.short?"Your Short is ready":"Your video is ready");
-  setText($("finSaved"),r._saved?"Saved to your phone: Movies › Beat Splicer.":"");
+  setText($("finSaved"),r._saved?"Saved to your phone: Movies › Beat Splicer.":!NATIVE&&r.engine!=="exact"?"This was recorded in real time, because frame-accurate export isn't available here, so it can come out smaller and less smooth. For full quality, make it on the website in Chrome or Edge.":"");
   const share=NATIVE||(typeof canShareFiles==="function"&&canShareFiles()); $("finShare").hidden=!share; $("finTo").hidden=!share;
   setText($("finSave"),r._saved?"Saved ✓":NATIVE?"Save to phone":"Download"); $("finSave").disabled=!!r._saved; $("finSave").classList.toggle("primary",!share);
   const cap=typeof captionFor==="function"?captionFor(r.ep):""; $("finCaption").hidden=!cap; $("finUnmark").hidden=!(STORE&&!has("watermark")); $("finUnmark").onclick=()=>showPlans("watermark");
