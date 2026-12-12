@@ -60,6 +60,50 @@ public class FolderPlugin extends Plugin {
         } catch (Exception e) { return "folder"; }
     }
 
+    /* Pick several files through Android's full file browser (not the photo picker, which can't see Google Drive,
+       OneDrive or other storage apps). Returns each file's uri, name, size, type and date. */
+    @PluginMethod
+    public void pickFiles(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "video/*", "image/*" });
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(call, i, "pickedFiles");
+    }
+
+    @ActivityCallback
+    private void pickedFiles(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Intent data = result.getData();
+        if (data == null) { call.reject("cancelled"); return; }
+        java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+        if (data.getClipData() != null) { for (int k = 0; k < data.getClipData().getItemCount(); k++) uris.add(data.getClipData().getItemAt(k).getUri()); }
+        else if (data.getData() != null) uris.add(data.getData());
+        if (uris.isEmpty()) { call.reject("cancelled"); return; }
+        com.getcapacitor.JSArray arr = new com.getcapacitor.JSArray();
+        for (Uri u : uris) {
+            JSObject f = new JSObject();
+            f.put("uri", u.toString());
+            String name = "clip", mime = getContext().getContentResolver().getType(u);
+            long size = -1, mtime = 0;
+            try (Cursor c = getContext().getContentResolver().query(u, null, null, null, null)) {
+                if (c != null && c.moveToFirst()) {
+                    int n = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME), z = c.getColumnIndex(android.provider.OpenableColumns.SIZE), m = c.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                    if (n >= 0 && !c.isNull(n)) name = c.getString(n);
+                    if (z >= 0 && !c.isNull(z)) size = c.getLong(z);
+                    if (m >= 0 && !c.isNull(m)) mtime = c.getLong(m);
+                }
+            } catch (Exception e) { /* keep what we have */ }
+            f.put("name", name); f.put("size", size); f.put("mtime", mtime); f.put("mime", mime == null ? "" : mime);
+            arr.put(f);
+        }
+        JSObject r = new JSObject();
+        r.put("files", arr);
+        call.resolve(r);
+    }
+
     /* Is the folder still readable (permission kept, folder not deleted)? */
     @PluginMethod
     public void check(PluginCall call) {

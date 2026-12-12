@@ -81,7 +81,7 @@ function driveShowError(e){ const c=e&&e.code||"", m=String(e&&e.message||"");
   if(c==="NOT_FOLDER"){ status("That link is to a file, not a folder. Open the folder in Google Drive and copy its link instead.",true); return; }
   if(c==="HTTP404"){ status("Couldn't find that folder. Check the link, and that the Google account you signed in with can open it.",true); return; }
   if(c==="HTTP403"&&/has not been used|is disabled|not enabled/i.test(m)){ status("Turn on the Google Drive API in your Google Cloud project (APIs & Services › Library › Google Drive API), then try again.",true); $("driveSetup").hidden=false; return; }
-  if(NATIVE&&(c==="10"||c==="8"||/DEVELOPER_ERROR|UNREGISTERED_ON_API_CONSOLE|^10:/i.test(m))){ status("Google Drive linking isn't switched on for this app yet: it needs a one-time registration with Google. Until then, tap Choose video clips and pick Google Drive in the menu that opens.",true); return; } /* 8 UNREGISTERED_ON_API_CONSOLE / 10 DEVELOPER_ERROR: no Android client for this package and key */
+  if(NATIVE&&(c==="10"||c==="8"||/DEVELOPER_ERROR|UNREGISTERED_ON_API_CONSOLE|^10:/i.test(m))){ status("Google Drive linking isn't switched on for this app yet: it needs a one-time registration with Google. Until then, use Choose from Google Drive or Files.",true); return; } /* 8 UNREGISTERED_ON_API_CONSOLE / 10 DEVELOPER_ERROR: no Android client for this package and key */
   status(`Couldn't reach Google Drive: ${m||c}. Check the connection and try again.`,true); }
 /* ---- the panel ---- */
 function renderDrive(){ const box=$("driveBox"); if(!box) return; const L=driveLink(), on=!!L;

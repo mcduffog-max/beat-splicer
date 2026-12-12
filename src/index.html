@@ -175,6 +175,7 @@
             <input type="file" id="videoInput" accept="video/*,image/*,.mp4,.mov,.webm,.m4v,.jpg,.jpeg,.png,.webp" multiple>
             <strong>Choose video clips and photos</strong> or drop them here
           </label>
+          <button class="drop drive-btn" id="pickDocs" type="button" hidden style="margin-top:8px"><strong>Choose from Google Drive or Files</strong> <span class="small">also OneDrive and other storage apps</span></button>
           <label class="drop" id="folderDrop" style="margin-top:8px">
             <input type="file" id="folderInput" webkitdirectory multiple>
             <strong id="folderWord">Choose a whole folder</strong> <span id="folderWhere">(on a computer)</span>
@@ -215,7 +216,7 @@
           <p class="small" id="folderMsg" hidden></p>
           <details class="adv">
             <summary>Using Google Drive, OneDrive or iCloud</summary>
-            <p class="small"><b>On a phone:</b> tap Choose video clips, then pick Google Drive, OneDrive or iCloud Drive in the file browser that opens (Browse on iPhone, the menu on Android).</p>
+            <p class="small"><b>On a phone:</b> in the Android app, tap Choose from Google Drive or Files, then pick Google Drive or OneDrive in the menu. In a phone browser, tap Choose video clips and pick them in the file browser that opens (Browse on iPhone).</p>
             <p class="small"><b>On a computer:</b> install Google Drive for desktop or OneDrive, then use Choose a whole folder and pick the synced folder. You can also drag folders straight onto this page.</p>
             <p class="small"><b>Google Drive, anywhere:</b> Link a Google Drive folder brings the folder in (subfolders too) and remembers it, so next time only new clips come in.</p>
           </details>

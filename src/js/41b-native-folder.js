@@ -43,3 +43,23 @@ if(NATIVE&&NP("Folder")){
   $("folderAgain").onclick=()=>{ const f=savedFolders().clips; if(f) heavyFolder(()=>loadClipFolder(f)); };
   { const l=document.querySelector('label[for="songFolder"]'); if(l) l.addEventListener("click",e=>{ e.preventDefault(); pickSongFolder(); }); }
   renderFolderAgain(); }
+/* Clips from Google Drive, OneDrive or any storage app: Android's photo picker (what "Choose video clips" opens in the
+   app) only sees the phone's own photos and videos, so this opens Android's full file browser instead, where those
+   apps appear in the side menu. Each picked file is copied once into the app's own storage, like a phone folder. */
+async function nativePickFiles(){ const FP=NP("Folder"); if(!FP||!FP.pickFiles){ status("Update the app to choose clips from Google Drive and other storage apps.",true); return; }
+  let r; try{ r=await FP.pickFiles(); }catch(e){ return; } /* cancelled */
+  const list=(r.files||[]).filter(f=>MEDIA_RE.test(f.name)||/^(video|image)\//.test(f.mime||"")); if(!list.length){ status("Those weren't videos or photos."); return; }
+  await heavy("Bringing in your clips",async()=>{ const dir=await keptDir(), out=[]; let failed=0;
+    if(dir) await tidyKept(list.reduce((a,f)=>a+Math.max(0,f.size||0),0),[]);
+    for(let i=0;i<list.length;i++){ const f=list[i]; bgProgress("pick","Bringing in your clips",i,list.length); status(`Bringing in your clips: ${i+1} of ${list.length}… (from Google Drive this downloads each one)`);
+      try{ const c=await FP.copy({uri:f.uri});
+        try{ const size=+c.size||f.size, lm=f.mtime||Date.now(), key=keptName({size,lastModified:lm,name:f.name}), type=(f.mime&&f.mime!=="application/octet-stream")?f.mime:mimeGuess(f.name);
+          const res=await fetch(window.Capacitor.convertFileSrc(c.path)); if(!res.ok) throw new Error("HTTP "+res.status);
+          if(dir){ const h=await dir.getFileHandle(key,{create:true}), w=await h.createWritable(); await res.body.pipeTo(w); const k=new File([await h.getFile()],f.name,{type,lastModified:lm}); k._kept=key; k._doc=f.uri; out.push(k); }
+          else out.push(new File([await res.blob()],f.name,{type,lastModified:lm})); }
+        finally{ FP.remove({path:c.path}).catch(()=>{}); } }
+      catch(e){ failed++; if(failed<=3) crumb(`picked file: couldn't bring in ${f.name}: ${e&&e.message||e}`); } }
+    bgProgress("pick",null);
+    if(out.length) await addClipsNow(out);
+    status(failed?`Brought in ${out.length} of ${list.length} clips; ${failed} couldn't be read.`:out.length===1?"Brought in 1 clip.":`Brought in ${out.length} clips.`,!!failed&&!out.length); }); }
+if($("pickDocs")){ $("pickDocs").hidden=!NATIVE; $("pickDocs").onclick=()=>nativePickFiles(); }
