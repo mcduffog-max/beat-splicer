@@ -11,13 +11,15 @@
 const CLICHE_PROMPTS=["a silhouette against a sunset","city lights out of focus at night","an aerial drone shot over the coast","a slow motion hair flip","hands on a steering wheel","a person walking away down an empty road","sparklers at night","sun flare through the trees","waves crashing at golden hour","a timelapse of clouds over a city skyline","a couple holding hands against the sun","a neon sign at night","raindrops on a window","fairy lights out of focus","a person on a cliff with arms spread wide","a drink being raised in a toast"];
 const CLICHE_VER=1;
 let _clVecs=null, _clLoading=null;
-function clicheVecsSaved(){ if(_clVecs) return true; try{ const v=JSON.parse(localStorage.getItem("beatsplicerClicheVecs")||"null"); if(v&&v.ver===CLICHE_VER&&v.p&&v.p.length===CLICHE_PROMPTS.length){ _clVecs=v.p.map(unpackVec); return true; } }catch(e){} return false; }
+var _clMiss=0; // not saved yet: checked at most every 30 s, not on every candidate shot (it parsed localStorage each time and cost ~8% of planning)
+function clicheVecsSaved(){ if(_clVecs) return true; if(Date.now()-_clMiss<30000) return false; _clMiss=Date.now(); try{ const v=JSON.parse(localStorage.getItem("beatsplicerClicheVecs")||"null"); if(v&&v.ver===CLICHE_VER&&v.p&&v.p.length===CLICHE_PROMPTS.length){ _clVecs=v.p.map(unpackVec); return true; } }catch(e){} return false; }
 async function clicheVecs(){ if(clicheVecsSaved()) return _clVecs; if(_clLoading) return _clLoading;
-  _clLoading=(async()=>{ const v=await embedTexts(CLICHE_PROMPTS); _clVecs=v; try{ localStorage.setItem("beatsplicerClicheVecs",JSON.stringify({ver:CLICHE_VER,p:v.map(packVec)})); }catch(e){} return v; })();
+  _clLoading=(async()=>{ const v=await embedTexts(CLICHE_PROMPTS); _clVecs=v; _clMiss=0; try{ localStorage.setItem("beatsplicerClicheVecs",JSON.stringify({ver:CLICHE_VER,p:v.map(packVec)})); }catch(e){} return v; })();
   try{ return await _clLoading; } finally{ _clLoading=null; } }
 /* the library's own spread: how stock-like and how ordinary a moment is, compared with the rest of this footage.
    Read again when the readings grow by a tenth (not after every clip while learning runs). */
-function clicheStats(){ if(!_clVecs&&!clicheVecsSaved()) return null; const n=seeCount()[0]; if(n<20) return null;
+function clicheStats(){ const g=S._planGen; if(S._clMemo&&S._clMemo.g===g&&g!=null) return S._clMemo.v; const v=clicheStats0(); S._clMemo={g,v}; return v; } // once per build
+function clicheStats0(){ if(!_clVecs&&!clicheVecsSaved()) return null; const n=seeCount()[0]; if(n<20) return null;
   const C=S._clStat; if(C&&C.lib===S.clips.length&&n<=C.n*1.1&&n>=C.n) return C;
   const vs=[]; S.clips.forEach(c=>(c.samples||[]).forEach(s=>{ if(s.ce&&!s.ceb){ const v=sampleVec(s); if(v) vs.push(v); } }));
   if(vs.length<12) return null; const step=Math.max(1,Math.floor(vs.length/2500)), use=vs.filter((_,i)=>i%step===0);

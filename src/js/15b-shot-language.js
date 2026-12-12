@@ -39,10 +39,13 @@ function fpAt(c,t){ const F=c.fp; if(!F||!F.length) return null; if(F.length<3||
   let k=0; for(let i=1;i<3;i++) if(Math.abs(T[i]-t)<Math.abs(T[k]-t)) k=i; return Math.abs(T[k]-t)<2.5?F[k]:null; }
 function hashSim(a,b){ if(!a||!b||a.length!==b.length) return 0; let s=0; for(let i=0;i<a.length;i++) if(a[i]===b[i]) s++; return s/a.length; }
 /* a different shot whose shapes line up with where the last one ended */
+/* "the same picture": remembered per pair of fingerprints, since planning asks about the same pairs thousands of times */
+var _samePic=new WeakMap();
+function samePic(a,b){ let m=_samePic.get(b); if(!m){ m=new WeakMap(); _samePic.set(b,m); } let r=m.get(a); if(r===undefined){ const d=fpDist(a,b); r=d.cd<=10&&d.hd<=10; m.set(a,r); } return r; }
 function matchCutCost(seg,clip,ci,start,ctx){ if(!ctx.prevFp) return 0; const fp=fpAt(clip,start);
   /* the same picture as the shot before, from a different file (AI generators make several takes from one image, phones
      keep bursts): the cut reads as a stutter, not a match cut. Same layout AND same colours = the same picture. */
-  if(fp&&fp.grid&&ctx.prevFp.grid){ const d=fpDist(fp,ctx.prevFp); if(d.cd<=10&&d.hd<=10) return 1.6; }
+  if(fp&&fp.grid&&ctx.prevFp.grid&&samePic(fp,ctx.prevFp)) return 1.6;
   if(seg.drop||seg.build||!optV("matchCuts")) return 0; if(ctx.lastMatch!=null&&seg.start-ctx.lastMatch<8) return 0;
   if(famOf(ci)===ctx.prevFam) return 0; if(!fp) return 0; const sim=hashSim(fp.hash,ctx.prevFp.hash); if(sim<0.8) return 0;
   return -0.15-0.4*(sim-0.8)/0.2; }

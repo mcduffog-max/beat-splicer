@@ -24,8 +24,12 @@ async function autoFolderCheck(){ const fo=savedFolders().clips, FP=NP("Folder")
   status(r.files.length===1?`Brought in 1 new clip from “${fo.name}”.`:`Brought in ${r.files.length} new clips from “${fo.name}”.`); return r.files.length; }
 let _autoAt=0;
 async function autoCheckLinked(why){ if(Date.now()-_autoAt<60e3) return; _autoAt=Date.now();
-  for(let k=0;k<60&&(_heavyN>0||S.running);k++) await new Promise(r=>setTimeout(r,2000)); /* after the project has reopened, never during an export */
-  if(S.running) return; crumb(`auto check (${why})`);
+  /* after the project has reopened (or you've chosen not to), never during an export. On a phone with a big library the
+     restore takes much longer than 6 s, and checking the folder in the middle of it brought clips in while the project was
+     still being rebuilt (Paul's app got stuck on reopening, Dec 2026). */
+  const busy=()=>_heavyN>0||S.running||S._restoring||!$("restoreBox").hidden;
+  for(let k=0;k<150&&busy();k++) await new Promise(r=>setTimeout(r,2000));
+  if(busy()){ _autoAt=0; return; } crumb(`auto check (${why})`);
   try{ if(NATIVE) await autoFolderCheck(); }catch(e){ crumb("auto check folder: "+(e&&e.message)); }
   const L=typeof driveLink==="function"&&driveLink(); if(!L) return;
   if(NATIVE) { try{ await driveSync(false,true); }catch(e){} }

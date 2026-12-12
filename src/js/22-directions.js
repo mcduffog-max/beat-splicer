@@ -115,13 +115,13 @@ async function restoreProject(p){
   $("restoreBox").hidden=true; S._restoring=true; status("Restoring your project…"); S.vetoes=new Set(p.vetoes||[]);
   try{
     const getF=async(k,name)=>{ if(!/^k:/.test(k)) return PDB.get(k); try{ const [type,kept]=k.slice(2).split("\n"), dir=await keptDir(), g=await (await dir.getFileHandle(kept)).getFile(), f=new File([g],name,{type,lastModified:+(kept.split("-")[1])||g.lastModified}); f._kept=kept; return f; /* the date it was filmed (in the copy's name), not the date the copy was made */ }catch(e){ return null; } };
-    if(p.audioKey) p.audio=await getF(p.audioKey,p.audioName||"song");
+    crumb(`restore: ${p.clips.length} clips, song ${p.audioName||"?"}`); if(p.audioKey) p.audio=await getF(p.audioKey,p.audioName||"song");
     if(!p.audio) p.audio=await keptByName(p.audioName);
     for(const c of p.clips){ if(c.fileKey&&!c.file) c.file=await getF(c.fileKey,c.name); if(!c.file) c.file=await keptByName(c.name); }
     { const n=p.clips.filter(c=>!c.file).length; if(n){ crumb(`restore: ${n} clip(s) missing`); p.skipped=(p.skipped||0)+n; } }
     p.clips=p.clips.filter(c=>c.file);
     S.savedKeys=new Set([p.audioKey,...p.clips.map(c=>c.fileKey)].filter(k=>k&&!/^k:/.test(k)));
-    S.clips=p.clips.map(c=>({...c,_dupOf:c.dupOf||null,_dupUse:!!c.dupUse,_dupOff:!!c.dupOff,url:URL.createObjectURL(c.file)}));
+    crumb(`restore: files found (${p.clips.length})`); S.clips=p.clips.map(c=>({...c,_dupOf:c.dupOf||null,_dupUse:!!c.dupUse,_dupOff:!!c.dupOff,url:URL.createObjectURL(c.file)}));
     for(const c of S.clips){ if(c.kind==="image"){ c.img=new Image(); c.img.src=c.url; try{ await c.img.decode(); }catch(e){} } }
     { const old=S.clips.filter(c=>c.kind!=="image" && c.mv!==2); // measured with the older motion method: measure again so movement is judged correctly
       for(let k=0;k<old.length;k++){ status(`Re-measuring movement in your clips (${k+1} of ${old.length})…`); try{ const fresh=await analyzeClip(old[k].file); URL.revokeObjectURL(fresh.url); old[k].samples=fresh.samples; old[k].mv=2; old[k].wm=fresh.wm; }catch(e){} } }
@@ -129,18 +129,19 @@ async function restoreProject(p){
     if(!p.audio){ // the song has gone, the clips haven't: bring them back and wait for the song (its beat map is kept for it)
       crumb("restore: song missing, clips restored"); S._waitSong={name:p.audioName,an:p.an}; if(p.style) S.style=p.style; renderClips(); buildFamilies(); updateButtons();
       status(`Your clips are back, but the song “${p.audioName}” isn’t on this device any more. Add it again to carry on.`,true); return; }
-    S.audioFile=p.audio; S.audioName=p.audioName; const ac=new (window.AudioContext||window.webkitAudioContext)(); S.audioBuf=await ac.decodeAudioData(await p.audio.arrayBuffer()); ac.close();
+    crumb("restore: decoding the song"); S.audioFile=p.audio; S.audioName=p.audioName; const ac=new (window.AudioContext||window.webkitAudioContext)(); S.audioBuf=await ac.decodeAudioData(await p.audio.arrayBuffer()); ac.close();
     S.audioOrig=S.audioBuf; S._endingFor=null; if($("songVer").value!=="orig") S.audioBuf=await versionedBuffer(S.audioOrig,$("songVer").value);
     buildFamilies();
     S.cast=p.cast||[]; S.faceCast=p.faceCast||[]; S.outline=p.outline||null; S.lyrics=p.lyrics||null; S.trims=p.trims||[]; S.locks=new Map(p.locks||[]); S.hist=[]; S.fut=[]; if(p.style) S.style=p.style; setTimeout(renderStyleState,0); renderLyrics(); S.castMode=p.castMode||"only"; S.sceneMode=p.sceneMode||"only"; S.mainChar=p.mainChar||""; renderOutline(); S.meta=p.meta||null; refreshChars();
     S.about=p.about||null; S.collSel=new Set(p.collSel||[]); S._castSeed=p.castSeed||0; S._ruleId=p.ruleId||null; S.takeId=p.takeId||null; S.takeMul=S.takeId&&typeof takeOf==="function"&&takeOf(S.takeId)?takeOf(S.takeId).mul:null; S._basePace=p.basePace??null; S._redoKeys=new Set(p.redoKeys||[]); S._takes=null; S._colls=null;
-    S.an=p.an; S.seed=p.seed||1; S.winPick=p.winPick||0; S.titles=p.titles||{}; if(Array.isArray(p.eps)) S.eps=p.eps; S.protagonist=p.protagonist||null;
+    S.an=p.an; if(S.an&&!(S.an.anV>=2)){ crumb("restore: counting the beat again"); status("Counting the beat again (once, for this phone)…"); try{ const a=await analyzeAudio(S.audioOrig,()=>{}); if(a&&a.beats){ S.an={...p.an,...a,sections:a.sections||p.an.sections,_secByHand:p.an._secByHand,_shortAt:p.an._shortAt}; } }catch(e){ crumb("restore: beat count failed: "+(e&&e.message)); } } /* saved before the beat was counted the same on every device */
+    S.seed=p.seed||1; S.winPick=p.winPick||0; S.titles=p.titles||{}; if(Array.isArray(p.eps)) S.eps=p.eps; S.protagonist=p.protagonist||null;
     if(p.direct){ S.direct=p.direct; $("direct").value=p.direct; }
     $("audioInfo").textContent=`${S.audioName}, ${fmtTime(S.an.duration)} at about ${Math.round(S.an.bpm)} BPM. Feel: ${S.an.feel?S.an.feel.label:"4/4"}`; renderTempo(); $("listen").disabled=false;
     if(p.look){ try{ restore(p.look); }catch(e){} } /* the cut's own settings (pace, look, mode…), not whatever the app last had */
     buildEndpointUI(); renderClips(); renderOverlays(); buildPlan(); syncCapWith(); renderTitles();
     setTimeout(()=>backfillFlow().catch(()=>{}),4000); momentsSoon(1500); learnSoon(); checkDuplicatesSoon(); if(S.clips.some(c=>c.samples&&c.samples.some(s=>s.ce))) setTimeout(()=>seeReady(),1500);
-    status("Project restored."+(p.skipped?" "+(p.skipped===1?"Left out: 1 clip. Add it again if you want it.":`Left out: ${p.skipped} clips. Add them again if you want them.`):""));
+    crumb("restore: done"); status("Project restored."+(p.skipped?" "+(p.skipped===1?"Left out: 1 clip. Add it again if you want it.":`Left out: ${p.skipped} clips. Add them again if you want them.`):""));
   }catch(e){ crumb("restore failed: "+(e&&e.message||e)); status(`Couldn’t restore that project (${String(e&&e.message||e).slice(0,120)}). Add your audio and clips again.`,true); }
   finally{ S._restoring=false; }
 }
