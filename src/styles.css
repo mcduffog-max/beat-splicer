@@ -712,3 +712,4 @@ button.drop.drive-btn{display:block;width:100%;font:inherit;color:inherit;cursor
 .drive-row::after{content:"›";margin-left:auto;color:var(--muted)}
 .drive-row:hover{background:color-mix(in srgb,var(--cobalt) 7%,transparent)}
 .drive-here{margin:6px 0}
+.nudge{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:8px 0 2px;padding:8px 10px;border:1px solid var(--beat);border-radius:9px;background:var(--panel);font-size:14px}

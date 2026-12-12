@@ -50,9 +50,14 @@ async function driveFetch(d,onBytes){ const n=keptName(driveProbe(d)), dir=await
     return mk(await h.getFile()); }
   const b=await r.blob(); onBytes(b.size); return mk(b); }
 function driveHave(){ const s=new Set(); (S.clips||[]).forEach(c=>{ const f=c.file; if(!f) return; if(f._drive) s.add(f._drive); if(f._kept) s.add(f._kept); /* a reopened project's file keeps its copy's name, not its date */ s.add(keptName(f)); }); return s; }
-async function driveSync(interactive){ const L=driveLink(); if(!L||DRV.busy) return; DRV.busy=true; DRV.stop=false; renderDrive(); let got=0, skipped=0;
+async function driveSync(interactive,auto){ const L=driveLink(); if(!L||DRV.busy) return; DRV.busy=true; DRV.stop=false; renderDrive(); let got=0, skipped=0;
   try{ const {name,files}=await driveList(L.id,interactive); L.name=name; L.count=files.length;
-    const have=driveHave(); let todo=files.filter(d=>!have.has(d.id)&&!have.has(keptName(driveProbe(d)))).sort((a,b)=>b.lm-a.lm);
+    const have=driveHave(), inProj=d=>have.has(d.id)||have.has(keptName(driveProbe(d)));
+    const seen=new Set(L.seen||files.filter(inProj).map(d=>d.id)); files.forEach(d=>{ if(inProj(d)) seen.add(d.id); }); L.seen=[...seen];
+    let todo=files.filter(d=>!inProj(d)&&(!auto||!seen.has(d.id))).sort((a,b)=>b.lm-a.lm); /* by itself: only clips it has never seen, so clips you removed stay removed */
+    if(auto){ if(!files.some(inProj)){ setDriveLink(L); return; } /* this project doesn't use the folder */
+      if(!todo.length){ L.checked=Date.now(); setDriveLink(L); return; }
+      if(onMobileData()){ setDriveLink(L); autoNudge(todo.length===1?t(`1 new clip in “${name}” on Google Drive.`):t(`${todo.length} new clips in “${name}” on Google Drive.`),t("Bring them in"),()=>driveSync(true)); return; } }
     if(!todo.length){ L.checked=Date.now(); setDriveLink(L); status(`“${name}” has nothing new: all ${files.length} clips are already here.`); return; }
     const need=todo.reduce((a,d)=>a+d.size,0); const {room}=typeof tidyKept==="function"?await tidyKept(need,todo.map(d=>keptName(driveProbe(d)))):{room:Infinity};
     if(need>room){ let sum=0; const fit=[]; for(const d of todo){ if(sum+d.size>room) continue; sum+=d.size; fit.push(d); } skipped=todo.length-fit.length; todo=fit; }
@@ -63,7 +68,7 @@ async function driveSync(interactive){ const L=driveLink(); if(!L||DRV.busy) ret
         catch(e){ if(e.code==="STOPPED") break; if(e.code==="NEED_TAP"||e.code==="HTTP401"){ DRV.stop=true; DRV.stopWhy="token"; break; } crumb(`drive: couldn't bring in ${d.name}: ${e.message}`); }
         if(batch.length>=8||Date.now()-lastAdd>30000) flush(); } };
     await Promise.all([worker(),worker()]); flush(); await Promise.all(adds);
-    L.checked=Date.now(); setDriveLink(L);
+    L.checked=Date.now(); todo.forEach(d=>seen.add(d.id)); L.seen=[...seen]; setDriveLink(L);
     const left=todo.length-got;
     status(DRV.stopWhy==="token"?`Brought in ${got} clips from “${name}”. Google's sign-in ran out: tap Check for new clips to bring in the other ${left}.`
       :skipped?`Brought in ${got} clips from “${name}”, newest first. There's no room on this device for the other ${skipped}: free some space, then check again.`
@@ -101,8 +106,6 @@ $("driveSave").onclick=()=>{ const v=$("driveClient").value.trim(); if(!/\.apps\
   try{ localStorage.setItem("beatsplicerYTClient",v); }catch(e){} $("driveSetup").hidden=true; status("Saved. Now link the folder."); if(typeof renderYT==="function") renderYT(); };
 $("driveHow").onclick=()=>{ $("driveSetup").hidden=!$("driveSetup").hidden; };
 setTimeout(renderDrive,0); /* after the rest of the app has set up */
-/* in the app: look for new clips by itself when it opens, on Wi-Fi, without showing any sign-in */
-setTimeout(async()=>{ if(!NATIVE||!driveLink()||typeof autoLearnOk==="function"&&!autoLearnOk()) return; for(let k=0;k<60&&_heavyN>0;k++) await new Promise(r=>setTimeout(r,2000)); /* after the project has reopened */ driveSync(false); },9000);
 /* ---- choosing the folder: a small Drive browser, instead of pasting a link ---- */
 const DP={stack:[],busy:false,n:0};
 async function drivePickOpen(){ try{ await driveToken(true); }catch(e){ driveShowError(e); return; }
