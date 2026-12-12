@@ -17,7 +17,7 @@ const libLabel=(k,v)=>LIB_VALS[k]&&LIB_VALS[k][v]||(k==="ep"?(EP(v)&&EP(v).name|
       let pk=null; for(const b of (S.an&&S.an.beats||[])){ if(b<w0) continue; if(b>w1) break; const bi=beatInfo(b); if(bi&&(bi.drop||bi.e>0.82)){ pk=b-w0; break; } } x.peakAt=pk==null?null:+pk.toFixed(1);
       const T=titleFor(r.ep); x.hookWords=T.hook?wordCount(T.hook):0; x.mood=S._mood||null; x.fold=$("textFold").checked?1:0; }catch(e){}
     return x; }; }
-function libFeat(r){ const f={}; ["opening","style","pace","look","text","sig","motif","lensKit","camEnergy"].forEach(k=>{ if(r[k]!=null&&r[k]!=="") f[k]=r[k]; });
+function libFeat(r){ const f={}; ["opening","openFrame","style","pace","look","text","sig","motif","lensKit","camEnergy"].forEach(k=>{ if(r[k]!=null&&r[k]!=="") f[k]=r[k]; });
   if(r.mood) f.mood=r.mood; const n=r.nShots||(r.shots&&r.shots.length), avg=n?r.dur/n:null;
   if(avg) f.cutPace=avg<0.8?"fast":avg<1.5?"medium":"slow";
   const hw=r.hookWords!=null?r.hookWords:(r.title==="no title"?0:null); if(hw!=null) f.hookLen=hw===0?"none":hw<=3?"short":hw<=6?"medium":"long";

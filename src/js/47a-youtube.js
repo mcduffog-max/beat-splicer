@@ -2,12 +2,19 @@
    Every export writes a recipe (style, opening, pace, look...). Signed in to YouTube, the app reads each Short's
    analytics, links it to the recipe that made it, and works out which choices keep people watching; Do everything
    then leans towards them. Videos can also go straight up, now or scheduled. Needs the person's own Google OAuth
-   client ID (a free Google Cloud project), and an address of its own: not available inside claude.ai. */
+   client ID (built in now: the app is registered with Google), and an address of its own: not available inside claude.ai. */
 const YT={scopes:"https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly https://www.googleapis.com/auth/youtube.upload", token:null, exp:0, channel:null};
 function ytClientId(){ let v=""; try{ v=localStorage.getItem("beatsplicerYTClient")||""; }catch(e){} return v||GOOGLE.webClientId||""; }
-function ytAvailable(){ return !HOSTED&&!NATIVE; } // Google sign-in refuses app web views: in the Android app, Share sends videos to the YouTube app
+function ytAvailable(){ return !HOSTED&&(!NATIVE||!!NP("DriveAuth")); }
+/* Google refuses its web sign-in inside app web views, so in the Android app the statistics come through Android's own
+   Google sign-in (the same native plugin as the linked Drive folder), read-only. Uploading stays on the website: in the
+   app, Share hands a finished video to the YouTube app. */
+const YT_READ="https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly";
 function loadGIS(){ if(window.google&&google.accounts&&google.accounts.oauth2) return Promise.resolve(); return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src="https://accounts.google.com/gsi/client"; s.onload=()=>res(); s.onerror=()=>rej(new Error("Couldn't reach Google sign-in")); document.head.appendChild(s); }); }
-async function ytToken(interactive){ if(YT.token&&Date.now()<YT.exp-60000) return YT.token; const id=ytClientId(); if(!id) throw new Error("Add your Google client ID first");
+async function ytToken(interactive){ if(YT.token&&Date.now()<YT.exp-60000) return YT.token;
+  if(NATIVE){ try{ const r=await NP("DriveAuth").authorize({scope:YT_READ,interactive:interactive!==false}); YT.token=r.token; YT.exp=Date.now()+50*60000; return YT.token; }
+    catch(e){ const c=String(e&&e.code||""); throw new Error(c==="NEED_TAP"?"Tap Read my results to let Beat Splicer see your YouTube numbers.":/^(8|10)$/.test(c)?"Google hasn't switched on YouTube for this version of the app yet. It works on the website meanwhile.":c==="CANCELLED"||c==="16"?"Sign-in was cancelled":"Couldn't sign in to YouTube: "+(e&&e.message||e)); } }
+  const id=ytClientId(); if(!id) throw new Error("Add your Google client ID first");
   await loadGIS(); return new Promise((res,rej)=>{ const tc=google.accounts.oauth2.initTokenClient({client_id:id, scope:YT.scopes, callback:r=>{ if(r&&r.access_token){ YT.token=r.access_token; YT.exp=Date.now()+(+r.expires_in||3600)*1000; res(YT.token); } else rej(new Error(r&&r.error||"Sign-in was cancelled")); }, error_callback:e=>rej(new Error(e&&e.type||"Sign-in was cancelled"))});
     tc.requestAccessToken({prompt:YT.token?"":"consent"}); }); }
 async function ytFetch(url,opt){ const t=await ytToken(true); const r=await fetch(url,{...(opt||{}),headers:{...((opt&&opt.headers)||{}),Authorization:"Bearer "+t}}); if(!r.ok){ let m=""; try{ const j=await r.json(); m=j.error&&j.error.message||""; }catch(e){} throw new Error(`YouTube said ${r.status}${m?": "+m:""}`); } return r; }
@@ -17,7 +24,11 @@ function recipes(){ try{ return JSON.parse(localStorage.getItem("beatsplicerReci
 function saveRecipes(a){ a=a.slice(-600); a.forEach((r,i)=>{ if(i<a.length-200&&r.shots) delete r.shots; }); /* shot lists kept for the latest 200 */ try{ localStorage.setItem("beatsplicerRecipes",JSON.stringify(a)); }catch(e){} }
 function recipeFor(r){ const v=id=>$(id)?$(id).value:null; return {key:Math.random().toString(36).slice(2,10), at:Date.now(), ep:r.ep.id, file:resultName(r), song:songTitle(), artist:$("artistName").value.trim(),
   dur:+(r.win[1]-r.win[0]).toFixed(1), opening:/chorus/.test(S._hookWhy||"")?"chorus":/drop/.test(S._hookWhy||"")?"drop":S._hookWhy?"section":"strongest moment",
-  style:S.style&&S.style.name||(v("direct")&&v("direct")!=="off"?v("direct"):"none"), motif:v("motif"), look:v("look"), pace:S._paceName||"set by hand", text:v("textStyle"), sig:v("sigTrans"), lensKit:v("lens"), camEnergy:v("camEnergy"), length:r.ep.short?(v("shortLen")==="rec"?"recommended":v("shortLen")+" s"):"full", title:($("hookText").value.trim()?"own title":"no title"), ytId:null, shots:(r.ep.short||r.win[1]-r.win[0]<=180)?shotDigest(r):null}; }
+  style:S.style&&S.style.name||(v("direct")&&v("direct")!=="off"?v("direct"):"none"), motif:v("motif"), look:v("look"), pace:S._paceName||"set by hand", text:v("textStyle"), sig:v("sigTrans"), lensKit:v("lens"), camEnergy:v("camEnergy"), length:r.ep.short?(v("shortLen")==="rec"?"recommended":v("shortLen")+" s"):"full", title:($("hookText").value.trim()?"own title":"no title"), openFrame:openFrameKind(r), ytId:null, shots:(r.ep.short||r.win[1]-r.win[0]<=180)?shotDigest(r):null}; }
+/* what the first frame looked like, so YouTube's numbers can say whether clean openers really keep more people */
+function openFrameKind(r){ try{ const f=(r.plan||[]).find(x=>x.end>r.win[0]+0.01); const c=f&&S.clips[f.clip]; if(!c||!c.samples) return "unknown";
+  const sm=c.samples.reduce((b,x)=>Math.abs(x.t-f.src)<Math.abs(b.t-f.src)?x:b,c.samples[0]); if(sm.sat==null) return "unknown"; if(sm.border) return "bordered";
+  const k=openClean(sm,c,r.ep).k; return k>0.05?"clean":k<-0.2?"busy":"in between"; }catch(e){ return "unknown"; } }
 function logRecipes(results){ const a=recipes(); results.forEach(r=>{ if(r._recipe) return; r._recipe=recipeFor(r); a.push(r._recipe); }); saveRecipes(a); }
 /* read the channel: its Shorts, their numbers */
 async function ytReadChannel(){ const ch=await (await ytFetch("https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&mine=true")).json(); const c=ch.items&&ch.items[0]; if(!c) throw new Error("No YouTube channel on this Google account");
@@ -37,7 +48,7 @@ function matchRecipes(vids){ const R=recipes(), used=new Set(), pairs=[];
         const dt=(v.at-x.at)/864e5; if(dt<-1||dt>14) return; if(Math.abs((v.dur||0)-x.dur)>2.5) return; const sc=cover-Math.abs(dt)*0.05-(dt<0?0.3:0); /* published after it was made, and soon after */ if(!best||sc>best.sc) best={x,sc}; }); r=best&&best.x; }
     if(r){ used.add(r.key); pairs.push({v,r}); } }); return pairs; }
 /* what's working: each choice's effect on how many viewers stay, against the channel's own average */
-const LEARN_KEYS={lensKit:"Lenses",camEnergy:"Camera energy",opening:"Opening",style:"Style",pace:"Rhythm",look:"Colour look",text:"Lettering",sig:"Signature transition",motif:"Visual idea",length:"Short length",title:"On-screen title"};
+const LEARN_KEYS={lensKit:"Lenses",camEnergy:"Camera energy",opening:"Opening",style:"Style",pace:"Rhythm",look:"Colour look",text:"Lettering",sig:"Signature transition",motif:"Visual idea",length:"Short length",title:"On-screen title",openFrame:"First frame"};
 function ytScore(v){ const stay=v.engagedViews&&v.views?v.engagedViews/v.views:null, apv=v.averageViewPercentage!=null?v.averageViewPercentage/100:null; return stay!=null?stay+0.25*(apv||0):apv; }
 function learnFrom(pairs){ const xs=pairs.map(p=>({...p,s:ytScore(p.v)})).filter(p=>p.s!=null); if(!xs.length) return null; const mean=xs.reduce((a,p)=>a+p.s,0)/xs.length;
   const eff={}; Object.keys(LEARN_KEYS).forEach(k=>{ const g={}; xs.forEach(p=>{ const val=p.r[k]; if(val==null) return; (g[val]=g[val]||[]).push(p.s-mean); });
@@ -66,7 +77,7 @@ async function ytUpload(r,{title,description,publishAt},onProg){ const meta={sni
     x.upload.onprogress=e=>{ if(e.lengthComputable&&onProg) onProg(e.loaded/e.total); }; x.onload=()=>x.status<300?ok(JSON.parse(x.responseText||"{}")):bad(new Error("Upload failed: "+x.status)); x.onerror=()=>bad(new Error("Upload failed: connection lost")); x.send(r.blob); });
   if(r._recipe){ const a=recipes(), k=a.find(x=>x.key===r._recipe.key); if(k){ k.ytId=res.id; saveRecipes(a); } } return res; }
 function nextAt(h){ const d=new Date(); d.setHours(h,0,0,0); if(d<=new Date()) d.setDate(d.getDate()+1); return d; }
-function ytUploadUI(r,row){ if(!ytAvailable()||!ytClientId()||!r.ep||!/^(shorts|youtube)$/.test(r.ep.id)) return;
+function ytUploadUI(r,row){ if(NATIVE||!ytAvailable()||!ytClientId()||!r.ep||!/^(shorts|youtube)$/.test(r.ep.id)) return;
   const wrap=document.createElement("div"); wrap.style.cssText="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px";
   const t=document.createElement("input"); t.type="text"; t.maxLength=100; t.value=[songTitle(),$("artistName").value.trim()].filter(Boolean).join(" – ")||resultName(r).replace(/\.[^.]+$/,""); t.setAttribute("aria-label","YouTube title"); t.style.flex="1 1 160px";
   const when=document.createElement("select"); [["now","Publish now"],["19","Tonight 7 pm"],["12","Tomorrow 12 pm"]].forEach(([v,l])=>{ const o=document.createElement("option"); o.value=v; o.textContent=l; when.appendChild(o); });

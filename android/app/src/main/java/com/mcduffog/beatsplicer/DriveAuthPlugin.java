@@ -21,7 +21,8 @@ import java.util.Collections;
  * Google Drive access for a linked folder. Google refuses its web sign-in inside app web views, so the app asks
  * Android's own Google sign-in (Google Play services) for a short-lived access token with read-only Drive access.
  * Needs an "Android" OAuth client in the person's Google Cloud project for this package and signing key.
- * authorize({scope, interactive}) resolves {token}; with interactive false it never shows a screen and rejects
+ * Also used for YouTube's read-only statistics. authorize({scope, interactive}) resolves {token} (scope may list several,
+ * space-separated); with interactive false it never shows a screen and rejects
  * with code NEED_TAP when the person has to agree first.
  */
 @CapacitorPlugin(name = "DriveAuth")
@@ -39,7 +40,9 @@ public class DriveAuthPlugin extends Plugin {
     public void authorize(PluginCall call) {
         String scope = call.getString("scope", "https://www.googleapis.com/auth/drive.readonly");
         boolean interactive = Boolean.TRUE.equals(call.getBoolean("interactive", true));
-        AuthorizationRequest req = AuthorizationRequest.builder().setRequestedScopes(Collections.singletonList(new Scope(scope))).build();
+        java.util.List<Scope> scopes = new java.util.ArrayList<>(); // several scopes, space-separated, as in OAuth (YouTube asks for two)
+        for (String sc : scope.trim().split("\\s+")) if (!sc.isEmpty()) scopes.add(new Scope(sc));
+        AuthorizationRequest req = AuthorizationRequest.builder().setRequestedScopes(scopes).build();
         Identity.getAuthorizationClient(getActivity()).authorize(req)
             .addOnSuccessListener(r -> {
                 if (r.hasResolution()) {
