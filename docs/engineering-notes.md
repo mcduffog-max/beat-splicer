@@ -292,3 +292,19 @@ of the beat; most landed ~250-300 ms late, i.e. on the "and". Audio was a clean 
   finds it (219.3 s in a reproduction); both of Paul's started later, in the steady outro groove.
 - "No frames shown twice" still fails rarely (1 in 3 here): a real overlap in the export between a split opener (`_third`)
   and a later shot of the same clip. To fix.
+
+## PC exports, phone speed and reopening (12 Dec 2026, night)
+- **PC exports were small and jerky** (Sussudio Shorts: 3.7 MB at ~19 fps, 6.9 MB at ~4 fps). Paul's Windows Chrome 158
+  has H.264 but no AAC encoder, so frame-accurate MP4 was unavailable, and Automatic preferred real-time MP4 recording
+  over frame-accurate WebM. Now `detectEngine` tries more H.264 levels and `prefer-software`, puts Opus in the MP4 when
+  AAC is missing (`eng.a`, muxer audio codec follows it), and `chooseEngine` takes any frame-accurate engine before the
+  recorder ("Most compatible" still forces it). Diagnostics list why MP4 isn't available; a fallback during setup is
+  logged; the finish sheet says when a computer export was recorded in real time. The Claude page now ships
+  `vendor/` copies of mp4box and the muxers (it can't reach the CDN). regress.py serves the MP4 muxer too.
+- **Planning slowdown from today's work** (~+50%): `samePic` remembers fingerprint pairs (WeakMap), `clicheStats` is
+  memoised per `_planGen` and `clicheVecsSaved` re-reads storage at most every 30 s, `tasteSum` uses `twList()` per
+  build. buildPlan back to this morning's time (work/speed.py compares two builds).
+- **Reopening on the phone got stuck**: `autoCheckLinked` ran 6 s after opening even while a big restore was in progress.
+  It now waits for the restore (and the restore offer) to finish. Restore logs each stage (`restore: …` crumbs), and a
+  project saved before `anV:2` gets its beat counted again once. work/reopen.py: saved by the old build, reopened by the
+  new one in 3.9 s with the beat re-counted.
