@@ -9,6 +9,8 @@ async def setup(ctx,errs):
     mb=open("lib/mp4box/package/dist/mp4box.all.min.js").read(); wm=open("lib/webm-muxer/package/build/webm-muxer.js").read()
     await ctx.route("https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=mb))
     await ctx.route("https://cdn.jsdelivr.net/npm/webm-muxer@5.1.4/build/webm-muxer.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=wm))
+    m4=open("v2/dist/vendor/mp4-muxer.js").read()  # the MP4 path is used wherever H.264 can be encoded (now with Opus sound when AAC can't)
+    await ctx.route("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=m4))
     await ctx.route("https://fonts.googleapis.com/**", lambda r: r.abort())
     await pg.add_init_script("try{ localStorage.setItem('beatsplicerView','all'); }catch(e){}")  # these checks drive the timeline and other All-settings controls
     return pg
@@ -34,8 +36,8 @@ async def main():
         # B. export
         await pg.evaluate("S.eps=['shorts']; buildEndpointUI(); $('engine').value='exact'; 0")
         await pg.click("#render"); await pg.wait_for_function("$('status').textContent.startsWith('Done') || $('status').classList.contains('err')", timeout=900000)
-        chk=await pg.evaluate("S.results[0]&&S.results[0].check&&[S.results[0].check.ok,(S.results[0].check.shots||[]).join('/')]") or await pg.evaluate("[$('status').textContent,(S.lastError||'').slice(0,300)]")
-        ok("Export a Short and pass the frame check", chk and chk[0], str(chk))
+        chk=await pg.evaluate("S.results[0]&&S.results[0].check&&[S.results[0].check.ok,(S.results[0].check.shots||[]).join('/')]")
+        ok("Export a Short and pass the frame check", chk and chk[0], str(chk or await pg.evaluate("[$('status').textContent,(S.lastError||'').slice(0,300),JSON.parse(localStorage.getItem('beatsplicerCrumbs')||'[]').slice(-5).map(x=>x.step)]")))
         # C. Do everything
         await pg.evaluate("closeFinish()")  # the finish screen opens after an export
         t=time.time(); await pg.evaluate("applyView('all')"); await pg.click("#autoBtn"); await pg.wait_for_function("/Movement:|couldn|error/i.test($('autoOut').textContent)", timeout=600000)

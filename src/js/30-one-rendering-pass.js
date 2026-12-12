@@ -17,7 +17,7 @@ async function runPass(outs,win,record,planArg){
         o.venc.configure({codec:eng.v,...(eng.hw?{hardwareAcceleration:eng.hw}:{}),width:o.ep.w,height:o.ep.h,bitrate:o.ep.br,framerate:o.ep.fps,latencyMode:"quality",...(eng.kind==="mp4"?{avc:{format:"avc"}}:{})});
         o.emit=()=>{ const f=new VideoFrame(o.canvas,{timestamp:Math.round(o.k*1e6/o.ep.fps),duration:Math.round(1e6/o.ep.fps)}); o.venc.encode(f,{keyFrame:o.k%(o.ep.fps*2)===0}); f.close(); o.k++; };
       }
-    }catch(e){ status("Frame-accurate recording isn’t available right now, so standard recording is used.",true); return runPassRec(outs,win,record,plan,null); }
+    }catch(e){ crumb("frame-accurate setup failed: "+(e&&e.message||e)); for(const o of outs){ try{ o.venc&&o.venc.close(); }catch(_){} o.venc=null; } status("Frame-accurate recording isn’t available right now, so standard recording is used.",true); return runPassRec(outs,win,record,plan,null); }
   }
   if(eng && record && typeof VideoDecoder!=="undefined") return runPassDecode(outs,win,plan,eng);
   return runPassRec(outs,win,record,plan,eng);
