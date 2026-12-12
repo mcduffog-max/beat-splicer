@@ -387,3 +387,16 @@
 2147	Cole o link de uma pasta do Google Drive (ele tem /folders/).
 2148	Ative a Google Drive API no seu projeto do Google Cloud (APIs e serviços › Biblioteca › Google Drive API) e tente de novo.
 2149	O Google ainda não conhece este app: adicione um cliente Android para ele no seu projeto do Google Cloud (passos abaixo do link da pasta).
+2150	Escolher uma pasta do Google Drive
+2151	Colar um link de pasta
+2152	Meu Drive
+2153	Compartilhados comigo
+2154	Abrindo…
+2155	Não há pastas dentro desta.
+2156	Abra uma pasta compartilhada para usá-la.
+2157	Clipes e fotos aqui: {}, mais os das pastas de dentro
+2158	Não há clipes direto nesta pasta; os das pastas de dentro também entram.
+2159	Usar todo o Meu Drive
+2160	Usar “{}”
+2161	Usar esta pasta
+2162	Caminho da pasta

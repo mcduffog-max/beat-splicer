@@ -387,3 +387,16 @@
 2147	Collez le lien d’un dossier Google Drive (il contient /folders/).
 2148	Activez Google Drive API dans votre projet Google Cloud (API et services › Bibliothèque › Google Drive API), puis réessayez.
 2149	Google ne connaît pas encore cette app : ajoutez-lui un client Android dans votre projet Google Cloud (étapes sous le lien du dossier).
+2150	Choisir un dossier Google Drive
+2151	Coller plutôt un lien de dossier
+2152	Mon Drive
+2153	Partagés avec moi
+2154	Ouverture…
+2155	Aucun dossier dans celui-ci.
+2156	Ouvrez un dossier partagé pour l’utiliser.
+2157	Clips et photos ici : {}, plus ceux des dossiers à l’intérieur
+2158	Aucun clip directement dans ce dossier ; ceux des dossiers à l’intérieur viennent aussi.
+2159	Utiliser tout Mon Drive
+2160	Utiliser « {} »
+2161	Utiliser ce dossier
+2162	Chemin du dossier

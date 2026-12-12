@@ -182,9 +182,19 @@
           <button class="drop drive-btn" id="driveBtn" type="button" style="margin-top:8px"><strong id="driveBtnWord">Link a Google Drive folder</strong> <span class="small">remembered: next time only new clips come in</span></button>
           <div class="drive-box" id="driveBox" hidden>
             <div id="driveNew">
-              <label class="small" for="driveUrl">Paste the folder’s link from Google Drive (Share › Copy link, or the address bar).</label>
-              <input type="url" id="driveUrl" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" inputmode="url">
-              <div class="btns" style="margin-top:6px"><button class="btn primary" id="driveGo" type="button">Link folder</button><button class="btn quiet" id="driveHow" type="button">First time? Setting up</button></div>
+              <div class="btns" style="margin:0"><button class="btn primary" id="drivePick" type="button">Choose a folder from Google Drive</button></div>
+              <div class="drive-picker" id="drivePicker" hidden>
+                <nav class="drive-crumbs small" id="driveCrumbs" aria-label="Folder path"></nav>
+                <div class="drive-list" id="driveList"></div>
+                <p class="small drive-here" id="driveHere"></p>
+                <div class="btns" style="margin:0"><button class="btn primary" id="driveUse" type="button">Use this folder</button></div>
+              </div>
+              <details class="drive-paste" style="margin-top:8px"><summary class="small">Paste a folder link instead</summary>
+                <label class="small" for="driveUrl">Paste the folder’s link from Google Drive (Share › Copy link, or the address bar).</label>
+                <input type="url" id="driveUrl" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" inputmode="url">
+                <div class="btns" style="margin-top:6px"><button class="btn" id="driveGo" type="button">Link folder</button></div>
+              </details>
+              <button class="btn quiet" id="driveHow" type="button" style="margin-top:4px">First time? Setting up</button>
             </div>
             <div id="driveLinked" hidden>
               <p class="small" id="driveWho" style="margin:0 0 6px"></p>

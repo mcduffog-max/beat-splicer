@@ -387,3 +387,16 @@
 2147	Bir Google Drive klasörünün bağlantısını yapıştırın (içinde /folders/ vardır).
 2148	Google Cloud projenizde Google Drive API'yi açın (API'ler ve Hizmetler › Kitaplık › Google Drive API), sonra yeniden deneyin.
 2149	Google bu uygulamayı henüz tanımıyor: Google Cloud projenizde onun için bir Android istemcisi ekleyin (adımlar klasör bağlantısının altında).
+2150	Google Drive'dan klasör seç
+2151	Bunun yerine klasör bağlantısı yapıştır
+2152	Drive'ım
+2153	Benimle paylaşılanlar
+2154	Açılıyor…
+2155	Bunun içinde klasör yok.
+2156	Kullanmak için paylaşılan bir klasörü açın.
+2157	Burada klip ve fotoğraf: {}, içteki klasörlerdekiler de
+2158	Bu klasörde doğrudan klip yok; içteki klasörlerdekiler de gelir.
+2159	Drive'ımın tamamını kullan
+2160	“{}” klasörünü kullan
+2161	Bu klasörü kullan
+2162	Klasör yolu

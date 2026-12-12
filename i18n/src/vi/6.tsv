@@ -387,3 +387,16 @@
 2147	Dán đường liên kết của một thư mục Google Drive (có /folders/ trong đó).
 2148	Bật Google Drive API trong dự án Google Cloud của bạn (API và dịch vụ › Thư viện › Google Drive API), rồi thử lại.
 2149	Google chưa biết ứng dụng này: thêm một ứng dụng Android cho nó trong dự án Google Cloud của bạn (các bước dưới đường liên kết thư mục).
+2150	Chọn thư mục từ Google Drive
+2151	Dán đường liên kết thư mục thay thế
+2152	Drive của tôi
+2153	Được chia sẻ với tôi
+2154	Đang mở…
+2155	Không có thư mục nào bên trong.
+2156	Mở một thư mục được chia sẻ để dùng.
+2157	Clip và ảnh ở đây: {}, cộng các clip trong thư mục con
+2158	Không có clip trực tiếp trong thư mục này; clip trong thư mục con cũng được đưa vào.
+2159	Dùng toàn bộ Drive của tôi
+2160	Dùng “{}”
+2161	Dùng thư mục này
+2162	Đường dẫn thư mục

@@ -387,3 +387,16 @@
 2147	Tempel link folder Google Drive (ada /folders/ di dalamnya).
 2148	Aktifkan Google Drive API di proyek Google Cloud kamu (API & Layanan › Library › Google Drive API), lalu coba lagi.
 2149	Google belum mengenal aplikasi ini: tambahkan klien Android untuknya di proyek Google Cloud kamu (langkah di bawah link folder).
+2150	Pilih folder dari Google Drive
+2151	Tempel link folder saja
+2152	Drive Saya
+2153	Dibagikan kepada saya
+2154	Membuka…
+2155	Tidak ada folder di dalamnya.
+2156	Buka folder bersama untuk memakainya.
+2157	Klip dan foto di sini: {}, ditambah yang ada di folder dalamnya
+2158	Tidak ada klip langsung di folder ini; yang ada di folder dalamnya ikut masuk.
+2159	Pakai seluruh Drive Saya
+2160	Pakai “{}”
+2161	Pakai folder ini
+2162	Jalur folder

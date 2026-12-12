@@ -700,3 +700,15 @@ body.simple .tlbar{justify-content:flex-start;margin-top:6px}
 button.drop.drive-btn{display:block;width:100%;font:inherit;color:inherit;cursor:pointer}
 .drive-box{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .drive-box input[type=url],.drive-box input[type=text]{width:100%;box-sizing:border-box;margin-top:4px}
+.drive-picker{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.drive-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:6px;color:var(--muted)}
+.drive-crumb{border:0;background:none;padding:4px 2px;font:inherit;color:var(--cobalt);cursor:pointer}
+.drive-crumb[aria-current]{color:var(--ink);font-weight:600;cursor:default}
+.drive-list{display:flex;flex-direction:column;max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.drive-row{display:flex;align-items:center;gap:8px;text-align:left;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--ink);cursor:pointer}
+.drive-row:last-child{border-bottom:0}
+.drive-row::before{content:"";flex:none;width:16px;height:12px;border-radius:2px;background:var(--muted);opacity:.55;clip-path:polygon(0 0,40% 0,50% 18%,100% 18%,100% 100%,0 100%)}
+.drive-row.is-shared::before{background:var(--cobalt);opacity:.8}
+.drive-row::after{content:"›";margin-left:auto;color:var(--muted)}
+.drive-row:hover{background:color-mix(in srgb,var(--cobalt) 7%,transparent)}
+.drive-here{margin:6px 0}

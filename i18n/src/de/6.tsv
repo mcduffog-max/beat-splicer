@@ -387,3 +387,16 @@
 2147	Füge den Link eines Google-Drive-Ordners ein (er enthält /folders/).
 2148	Aktiviere die Google Drive API in deinem Google-Cloud-Projekt (APIs & Dienste › Bibliothek › Google Drive API) und versuche es erneut.
 2149	Google kennt diese App noch nicht: Füge in deinem Google-Cloud-Projekt einen Android-Client dafür hinzu (Schritte unter dem Ordnerlink).
+2150	Ordner aus Google Drive wählen
+2151	Stattdessen einen Ordnerlink einfügen
+2152	Meine Ablage
+2153	Für mich freigegeben
+2154	Wird geöffnet…
+2155	Keine Ordner in diesem Ordner.
+2156	Öffne einen freigegebenen Ordner, um ihn zu nutzen.
+2157	Clips und Fotos hier: {}, dazu die in den Unterordnern
+2158	Keine Clips direkt in diesem Ordner; die in den Unterordnern kommen auch.
+2159	Ganze Meine Ablage verwenden
+2160	„{}“ verwenden
+2161	Diesen Ordner verwenden
+2162	Ordnerpfad

@@ -90,7 +90,7 @@ function renderDrive(){ const box=$("driveBox"); if(!box) return; const L=driveL
   if(on){ const ago=L.checked?Math.round((Date.now()-L.checked)/60000):null;
     $("driveWho").textContent=[L.name?t(`Linked: “${L.name}”`):t("Looking in the folder…"), L.count!=null?t(`Clips in it: ${L.count}`):"", ago==null?"":ago<1?t("Checked just now"):ago<120?t(`Checked ${ago} min ago`):t(`Checked ${Math.round(ago/60)} h ago`)].filter(Boolean).join(" · "); }
   $("driveCheck").disabled=DRV.busy; $("driveGo").disabled=DRV.busy; $("driveStop").hidden=!DRV.busy;
-  $("driveSetupWeb").hidden=NATIVE; $("driveSetupApp").hidden=!NATIVE; $("driveClientRow").hidden=NATIVE; if($("driveClient")&&!$("driveClient").value) $("driveClient").value=ytClientId(); }
+  $("driveHow").hidden=NATIVE||!!GOOGLE.webClientId; /* registered: nothing to set up */ $("driveSetupWeb").hidden=NATIVE; $("driveSetupApp").hidden=!NATIVE; $("driveClientRow").hidden=NATIVE; if($("driveClient")&&!$("driveClient").value) $("driveClient").value=ytClientId(); }
 $("driveBtn").onclick=()=>{ const b=$("driveBox"); b.hidden=!b.hidden; renderDrive(); if(!b.hidden&&!NATIVE&&ytClientId()) loadGIS().catch(()=>{}); if(!b.hidden&&!driveLink()) setTimeout(()=>$("driveUrl").focus(),50); };
 $("driveGo").onclick=()=>{ const id=driveFolderId($("driveUrl").value); if(!id){ status("Paste the link of a Google Drive folder (it has /folders/ in it).",true); return; }
   setDriveLink({id,name:"",linkedAt:Date.now()}); renderDrive(); driveSync(true); };
@@ -103,3 +103,28 @@ $("driveHow").onclick=()=>{ $("driveSetup").hidden=!$("driveSetup").hidden; };
 setTimeout(renderDrive,0); /* after the rest of the app has set up */
 /* in the app: look for new clips by itself when it opens, on Wi-Fi, without showing any sign-in */
 setTimeout(async()=>{ if(!NATIVE||!driveLink()||typeof autoLearnOk==="function"&&!autoLearnOk()) return; for(let k=0;k<60&&_heavyN>0;k++) await new Promise(r=>setTimeout(r,2000)); /* after the project has reopened */ driveSync(false); },9000);
+/* ---- choosing the folder: a small Drive browser, instead of pasting a link ---- */
+const DP={stack:[],busy:false,n:0};
+async function drivePickOpen(){ try{ await driveToken(true); }catch(e){ driveShowError(e); return; }
+  DP.stack=[{id:"root",name:t("My Drive")}]; $("drivePicker").hidden=false; $("drivePick").hidden=true; driveBrowse(); }
+async function driveBrowse(){ const cur=DP.stack[DP.stack.length-1], list=$("driveList"); DP.busy=true; renderCrumbs();
+  list.textContent=t("Opening…"); $("driveUse").disabled=true; $("driveHere").textContent="";
+  try{ const shared=cur.id==="shared";
+    const q=shared?`sharedWithMe=true and mimeType='${DRIVE_FOLDER}' and trashed=false`:`'${cur.id}' in parents and trashed=false and (mimeType='${DRIVE_FOLDER}' or mimeType contains 'video/' or mimeType contains 'image/')`;
+    const j=await (await driveGet(`${DRIVE_API}?q=${encodeURIComponent(q)}&fields=${encodeURIComponent("files(id,name,mimeType)")}&orderBy=folder,name&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true`,true)).json();
+    if(DP.stack[DP.stack.length-1]!==cur) return; /* moved on meanwhile */
+    const files=j.files||[], folders=files.filter(f=>f.mimeType===DRIVE_FOLDER); DP.n=files.length-folders.length; list.innerHTML="";
+    const row=(name,cls,fn)=>{ const b=document.createElement("button"); b.type="button"; b.className="drive-row "+cls; b.textContent=name; b.onclick=fn; list.appendChild(b); };
+    if(cur.id==="root") row(t("Shared with me"),"is-shared",()=>{ DP.stack.push({id:"shared",name:t("Shared with me")}); driveBrowse(); });
+    folders.forEach(f=>row(f.name,"is-folder",()=>{ DP.stack.push({id:f.id,name:f.name}); driveBrowse(); }));
+    if(!folders.length&&cur.id!=="root") { const p=document.createElement("p"); p.className="small"; p.textContent=t("No folders inside this one."); list.appendChild(p); }
+    $("driveHere").textContent=shared?t("Open a shared folder to use it."):DP.n?t(`Clips and photos here: ${DP.n}, plus any in the folders inside`):t("No clips directly in this folder; any in the folders inside come in too.");
+    $("driveUse").disabled=shared; $("driveUse").textContent=cur.id==="root"?t("Use all of My Drive"):t(`Use “${cur.name}”`); }
+  catch(e){ list.textContent=""; driveShowError(e); }
+  finally{ DP.busy=false; } }
+function renderCrumbs(){ const c=$("driveCrumbs"); c.innerHTML=""; DP.stack.forEach((x,k)=>{ if(k){ const s=document.createElement("span"); s.textContent=" › "; s.setAttribute("aria-hidden","true"); c.appendChild(s); }
+  const b=document.createElement("button"); b.type="button"; b.className="drive-crumb"; b.textContent=x.name; if(k===DP.stack.length-1) b.setAttribute("aria-current","location");
+  b.onclick=()=>{ DP.stack=DP.stack.slice(0,k+1); driveBrowse(); }; b.setAttribute("data-noi18n",""); c.appendChild(b); }); }
+$("drivePick").onclick=()=>drivePickOpen();
+$("driveUse").onclick=()=>{ const cur=DP.stack[DP.stack.length-1]; if(!cur||cur.id==="shared") return; $("drivePicker").hidden=true; $("drivePick").hidden=false;
+  setDriveLink({id:cur.id,name:cur.id==="root"?t("My Drive"):cur.name,linkedAt:Date.now()}); renderDrive(); driveSync(true); };
