@@ -248,3 +248,27 @@ After a review of a ChatGPT architecture write-up: most of it already existed he
 - **Quiet choices**: each version keeps `feat` (planFeatures); exporting a version runs `tasteUpdate(exported, other, 0.15/n)` once per version (`_taught`). Keep / lock nudges taste terms the kept shot beat the cut's average on (×exp(±0.03)). Logged in `TASTE.log` as "export" / "keep".
 - **AI critic** (`aiCritic`, off by default): `criticPick` rebuilds Do everything's two best candidates (`applyCand`), makes contact sheets of 20 s of the Shorts window and asks the first ready AI provider. Trust = (agree+1)/(n+2) from silent judgements of your own blind picks (localStorage `beatsplicerCritic`); after 4, below 0.45 it sits out.
 - Test: `tests/learning.py` (recipe fields; Thompson sd of log w 0.09 known vs 0.35 untried; hold-out neutral; pause and resume; export and keep learning; mocked critic picks the runner-up in Do everything). regress.py 19/19, originality.py pass.
+
+## Tidy-up after the first real YouTube review (12 Dec 2026)
+Read from YouTube Studio: 28 days, 19.8K views, 39.3% stayed to watch, 60.7% swiped away, 83.5% from the Shorts feed,
+92-99% new viewers. Retention of those who stay is good (Enter Sandman starts above 100% from replays and ends ~60%), so
+the loss is the first second. Shorts from 26 Nov averaged ~41% stayed vs ~34% for 19-25 Nov (small sample). Best
+openers: calm, misty or monochrome frame with a typed title; worst (Hysteria): busy saturated neon close-up in a border.
+Comments include "AI slop" twice; some Shorts carry claims.
+- **Clean openers** (10-industry-rules `openClean`, 04 `frameFeatures`): samples now carry `sat` (Hasler-Süsstrunk
+  colourfulness), `topBusy` (Laplacian in the top third, where the title sits) and `border` (two or more flat edge
+  bands unlike the inside). For Shorts, heroPick scales its motion/brightness score by 0.7 and adds the clean term:
+  border -0.6, colour and top-third busyness against library medians, a small penalty for frantic motion. Frames
+  analysed before this score neutral (no re-analysis forced). Test: work/opener.py.
+- **First frame in recipes**: `openFrame` (clean / in between / busy / bordered / unknown) is a learning key, so the
+  YouTube learning can confirm or refute the clean-opener change on the channel's own numbers.
+- **YouTube in the Android app**: `ytAvailable` allows NATIVE when the DriveAuth plugin exists; `ytToken` asks it for
+  youtube.readonly + yt-analytics.readonly (DriveAuthPlugin now splits space-separated scopes). Uploads stay web-only.
+  YouTube Data API v3 and YouTube Analytics API are enabled in the beat-splicer Cloud project.
+- **Version line** in the profile panel (`renderMeBuild`): website build date and commit, or Android build number with
+  "up to date" / "build N is ready", and Check for updates.
+- **PR #1 merged** with Codex's two fixes: a Short keeps a section's own mood unless it's the bridge (`moodOrig` in
+  treatCost), and version snapshots keep `ruleId`. Its new controls are `adv` (hidden in Essentials). Its English
+  strings (rules, learning-check lines, against-the-grain reasons) are not translated yet: they fall back to English.
+- **New idea chip retired** (3 takes covers it); the hidden button remains for Make another and the API.
+- **Flaky test fixed**: "no frames shown twice" now waits for background jobs, which rebuilt the plan mid-check.
